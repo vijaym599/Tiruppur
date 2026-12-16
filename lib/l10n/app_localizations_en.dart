@@ -1,0 +1,683 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Tiruppur Line Manager';
+
+  @override
+  String get login => 'Login';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get dashboard => 'Dashboard';
+
+  @override
+  String get styles => 'Styles';
+
+  @override
+  String get operations => 'Operations';
+
+  @override
+  String get workers => 'Workers';
+
+  @override
+  String get orders => 'Orders';
+
+  @override
+  String get submissions => 'Submissions';
+
+  @override
+  String get approvals => 'Approvals';
+
+  @override
+  String get payments => 'Payments';
+
+  @override
+  String get reports => 'Reports';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get status => 'Status';
+
+  @override
+  String get active => 'Active';
+
+  @override
+  String get inactive => 'Inactive';
+
+  @override
+  String get submit => 'Submit';
+
+  @override
+  String get approve => 'Approve';
+
+  @override
+  String get reject => 'Reject';
+
+  @override
+  String get pending => 'Pending';
+
+  @override
+  String get approved => 'Approved';
+
+  @override
+  String get rejected => 'Rejected';
+
+  @override
+  String get paid => 'Paid';
+
+  @override
+  String get unpaid => 'Unpaid';
+
+  @override
+  String get quantity => 'Quantity';
+
+  @override
+  String get rate => 'Rate';
+
+  @override
+  String get amount => 'Amount';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String get week => 'Week';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get noData => 'No data yet';
+
+  @override
+  String get requiredField => 'This field is required';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get system => 'System';
+
+  @override
+  String get light => 'Light';
+
+  @override
+  String get dark => 'Dark';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get tamil => 'Tamil';
+
+  @override
+  String get manager => 'Manager';
+
+  @override
+  String get worker => 'Worker';
+
+  @override
+  String get myWork => 'My Work';
+
+  @override
+  String get myEarnings => 'My Earnings';
+
+  @override
+  String get welcome => 'Welcome';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signInPrompt =>
+      'Sign in to manage production, approvals and earnings.';
+
+  @override
+  String get defaultManagerLogin =>
+      'Default manager login: manager / manager123';
+
+  @override
+  String get required => 'Required';
+
+  @override
+  String get selectStyle => 'Select a style';
+
+  @override
+  String get enterValidQuantity => 'Enter a valid quantity';
+
+  @override
+  String get enterValidRate => 'Enter a valid rate';
+
+  @override
+  String get saving => 'Saving...';
+
+  @override
+  String errorPrefix(Object value) {
+    return 'Error: $value';
+  }
+
+  @override
+  String couldNotSave(Object error) {
+    return 'Could not save: $error';
+  }
+
+  @override
+  String get noDetails => 'No details';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get closed => 'Closed';
+
+  @override
+  String get addWorker => 'Add worker';
+
+  @override
+  String get editWorker => 'Edit worker';
+
+  @override
+  String get workerName => 'Worker name';
+
+  @override
+  String get phoneOptional => 'Phone (optional)';
+
+  @override
+  String get skillOptional => 'Skill / section (optional)';
+
+  @override
+  String get createLogin => 'Create login for worker';
+
+  @override
+  String get createLoginHint => 'Worker can sign in to submit production';
+
+  @override
+  String get loginUsername => 'Login username';
+
+  @override
+  String get temporaryPassword => 'Temporary password';
+
+  @override
+  String minCharacters(Object count) {
+    return 'Min $count characters';
+  }
+
+  @override
+  String get noWorkers => 'No workers yet';
+
+  @override
+  String get noWorkersHint => 'Add workers and optionally create their login.';
+
+  @override
+  String get garmentStyles => 'Garment Styles';
+
+  @override
+  String get noStyles => 'No styles yet';
+
+  @override
+  String get noStylesHint => 'Add a garment style to start creating orders.';
+
+  @override
+  String get addStyle => 'Add style';
+
+  @override
+  String get editStyle => 'Edit style';
+
+  @override
+  String get styleCode => 'Style code (e.g. ST-101)';
+
+  @override
+  String get styleName => 'Style name';
+
+  @override
+  String get descriptionOptional => 'Description (optional)';
+
+  @override
+  String get noOperations => 'No operations yet';
+
+  @override
+  String get noOperationsHint =>
+      'Add reusable stitching operations with default rates.';
+
+  @override
+  String get addOperation => 'Add operation';
+
+  @override
+  String get editOperation => 'Edit operation';
+
+  @override
+  String get operationName => 'Operation name (e.g. Sleeve attach)';
+
+  @override
+  String get defaultRate => 'Default rate per piece';
+
+  @override
+  String get operationsAndRates => 'Operations & rates';
+
+  @override
+  String get addOperationToStyle => 'Add operation to style';
+
+  @override
+  String get ratePerPiece => 'Rate per piece';
+
+  @override
+  String get perPiece => '/ piece';
+
+  @override
+  String get noOperationsMapped => 'No operations mapped';
+
+  @override
+  String get noOperationsMappedHint =>
+      'Add stitching operations and their piece rates for this style.';
+
+  @override
+  String get noOrders => 'No orders yet';
+
+  @override
+  String get noOrdersHint =>
+      'Create an order, then assign operations to workers.';
+
+  @override
+  String get createOrder => 'Create order';
+
+  @override
+  String get newOrder => 'New order';
+
+  @override
+  String get orderNumber => 'Order number';
+
+  @override
+  String get customerName => 'Customer name';
+
+  @override
+  String get garmentStyle => 'Garment style';
+
+  @override
+  String get orderQuantity => 'Order quantity (pieces)';
+
+  @override
+  String get dueDateOptional => 'Due date (optional)';
+
+  @override
+  String get assignOperationToWorker => 'Assign operation to worker';
+
+  @override
+  String get assign => 'Assign';
+
+  @override
+  String get workerAssignments => 'Worker assignments';
+
+  @override
+  String get noAssignments => 'No assignments';
+
+  @override
+  String get noAssignmentsHint =>
+      'When a manager assigns work to you, it will appear here.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get reopen => 'Reopen';
+
+  @override
+  String get orderNotFound => 'Order not found';
+
+  @override
+  String get submitProduction => 'Submit production';
+
+  @override
+  String workDate(Object value) {
+    return 'Work date: $value';
+  }
+
+  @override
+  String get completedPieces => 'Completed pieces';
+
+  @override
+  String get submitForApproval => 'Submit for approval';
+
+  @override
+  String get submissionSent => 'Submission sent for approval.';
+
+  @override
+  String get workerView => 'Worker view';
+
+  @override
+  String get managerReviewHint =>
+      'Sign in as a worker to submit production. Managers review in Approvals.';
+
+  @override
+  String get noWorkerProfile => 'No worker profile linked';
+
+  @override
+  String get linkWorkerHint =>
+      'Ask the manager to link this login to a worker record.';
+
+  @override
+  String get assignedWork => 'Assigned work';
+
+  @override
+  String get mySubmissions => 'My submissions';
+
+  @override
+  String get noAssignmentsYet => 'No assignments yet';
+
+  @override
+  String get noSubmissionsYet => 'No submissions yet.';
+
+  @override
+  String get reviewSubmission => 'Review submission';
+
+  @override
+  String submittedQty(Object value) {
+    return 'Submitted qty: $value';
+  }
+
+  @override
+  String get approvedQuantity => 'Approved quantity';
+
+  @override
+  String get noteOptional => 'Note (optional)';
+
+  @override
+  String get submissionApproved => 'Submission approved.';
+
+  @override
+  String get submissionRejected => 'Submission rejected.';
+
+  @override
+  String get managerOnly => 'Manager access only';
+
+  @override
+  String get managerOnlyHint => 'Only managers can review submissions.';
+
+  @override
+  String get review => 'Review';
+
+  @override
+  String get alreadyPaidWeek => 'This week is already marked as paid.';
+
+  @override
+  String get paymentMarkedPaid => 'Payment marked as paid.';
+
+  @override
+  String get markAsPaid => 'Mark as paid';
+
+  @override
+  String get markPaid => 'Mark paid';
+
+  @override
+  String get recordAndPay => 'Record & Pay';
+
+  @override
+  String get changeWeek => 'Change week';
+
+  @override
+  String get earningsHint =>
+      'Earnings are calculated from approved pieces x operation rate snapshot.';
+
+  @override
+  String get noApprovedEarnings => 'No approved earnings for this week';
+
+  @override
+  String get noApprovedEarningsHint =>
+      'Approve worker submissions to generate weekly salary records.';
+
+  @override
+  String get notRecorded => 'Not recorded yet';
+
+  @override
+  String recordStatus(Object status) {
+    return 'Record: $status';
+  }
+
+  @override
+  String get earningsSummary => 'Earnings summary';
+
+  @override
+  String get approvedPieces => 'Approved pieces';
+
+  @override
+  String get approvedEarnings => 'Approved earnings';
+
+  @override
+  String get paidAmount => 'Paid amount';
+
+  @override
+  String get balance => 'Balance (approved - paid)';
+
+  @override
+  String get pendingPieces => 'Pending pieces';
+
+  @override
+  String get paymentHistory => 'Payment history';
+
+  @override
+  String get noPaymentRecords => 'No payment records yet.';
+
+  @override
+  String get weekly => 'Weekly';
+
+  @override
+  String get workerWise => 'Worker-wise';
+
+  @override
+  String get operationReport => 'Operations';
+
+  @override
+  String currentWeek(Object week) {
+    return 'Current week ($week)';
+  }
+
+  @override
+  String get noApprovedProduction => 'No approved production this week';
+
+  @override
+  String get noApprovedProductionHint =>
+      'Approved submissions will appear here.';
+
+  @override
+  String get noWorkerEarnings => 'No worker earnings yet';
+
+  @override
+  String get noWorkerEarningsHint =>
+      'Approve submissions to see worker-wise reports.';
+
+  @override
+  String get noApprovedOperation => 'No approved operation data';
+
+  @override
+  String get noApprovedOperationHint =>
+      'Approved submissions will be grouped by operation here.';
+
+  @override
+  String get myReport => 'My report';
+
+  @override
+  String get recentSubmissions => 'Recent submissions';
+
+  @override
+  String get managerOverview => 'Manager overview';
+
+  @override
+  String get yourWorkOverview => 'Your work overview';
+
+  @override
+  String couldNotLoadDashboard(Object error) {
+    return 'Could not load dashboard: $error';
+  }
+
+  @override
+  String get activeWorkers => 'Active workers';
+
+  @override
+  String get activeStyles => 'Active styles';
+
+  @override
+  String get openOrders => 'Open orders';
+
+  @override
+  String get pendingApprovals => 'Pending approvals';
+
+  @override
+  String thisWeek(Object week) {
+    return 'This week ($week)';
+  }
+
+  @override
+  String approvedPiecesAndAmount(Object amount, Object pieces) {
+    return '$pieces approved pieces • $amount';
+  }
+
+  @override
+  String get masterData => 'Master data';
+
+  @override
+  String get garmentStylesTile => 'Garment styles';
+
+  @override
+  String get garmentStylesHint => 'Create styles and map operations/rates';
+
+  @override
+  String get stitchingOperationsTile => 'Stitching operations';
+
+  @override
+  String get stitchingOperationsHint =>
+      'Reusable operations with default rates';
+
+  @override
+  String get workersTile => 'Workers';
+
+  @override
+  String get workersHint => 'Worker records and login access';
+
+  @override
+  String get readyForToday => 'Ready for today';
+
+  @override
+  String get workerHint =>
+      'Use \"My Work\" to submit completed pieces and \"Earnings\" to track approvals and payments.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get passwordChanged => 'Password changed.';
+
+  @override
+  String get resetWorkerPassword => 'Reset worker password';
+
+  @override
+  String get loginAccess => 'Login access';
+
+  @override
+  String get activateLogin => 'Activate login';
+
+  @override
+  String get deactivateLogin => 'Deactivate login';
+
+  @override
+  String get admin => 'Admin';
+
+  @override
+  String qty(Object value) {
+    return 'Qty $value';
+  }
+
+  @override
+  String approvedQty(Object value) {
+    return 'approved $value';
+  }
+
+  @override
+  String piecesCount(Object count) {
+    return '$count pieces';
+  }
+
+  @override
+  String weeksCount(Object count) {
+    return '$count week(s)';
+  }
+
+  @override
+  String get rateSnapshot => 'Rate snapshot';
+
+  @override
+  String get invalidLogin => 'Invalid username or password.';
+
+  @override
+  String resetPasswordFor(Object name) {
+    return 'Reset password for $name';
+  }
+
+  @override
+  String get loginDisabled => 'Login disabled';
+
+  @override
+  String get loginEnabled => 'Login enabled';
+
+  @override
+  String get saved => 'Saved.';
+
+  @override
+  String get workerLoginMissing => 'No login is linked to this worker.';
+}
