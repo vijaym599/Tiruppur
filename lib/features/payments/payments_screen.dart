@@ -3,9 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/utils/app_utils.dart';
-import '../../core/widgets/app_widgets.dart';
 import '../../core/utils/error_mapper.dart';
+import '../../core/widgets/app_widgets.dart';
 import '../../data/repositories/work_repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class PaymentsScreen extends StatefulWidget {
   const PaymentsScreen({super.key});
@@ -59,8 +60,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     String workerName,
     double amount,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
     final record = await _repo.generateOrRefreshRecord(
-      actor: context.read<AppState>().currentUser,
+      actor: actor,
       workerId: workerId,
       weekKey: _weekKey,
     );
@@ -69,8 +73,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final status = record['status'] as String;
     if (!mounted) return;
     if (status == 'paid') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This week is already marked as paid.')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.alreadyPaidWeek)),
       );
       _reload();
       return;
@@ -78,38 +82,40 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Mark as paid'),
+        title: Text(l10n.markAsPaid),
         content: Text(
-          'Mark $_weekKey for $workerName as paid?\n\nAmount: ${AppUtils.formatCurrency(gross)}\n\nThis action records payment and prevents double payment for the same approved submissions.',
+          l10n.markPaidConfirm(
+            _weekKey,
+            workerName,
+            AppUtils.formatCurrency(gross),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Mark paid'),
+            child: Text(l10n.markPaid),
           ),
         ],
       ),
     );
     if (confirm != true) return;
     try {
-      await _repo.markPaid(
-        recordId,
-        actor: context.read<AppState>().currentUser,
-      );
+      await _repo.markPaid(recordId, actor: actor);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Payment marked as paid.')),
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.paymentMarkedPaid)),
         );
       }
       _reload();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not mark paid: $e')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.couldNotMarkPaid(friendlyError(e).message))),
+        );
       }
     }
   }
@@ -118,9 +124,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final isManager = app.isManager;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isManager ? 'Payments' : 'My Earnings'),
+        title: Text(isManager ? l10n.payments : l10n.myEarnings),
         actions: [
           if (isManager)
             IconButton(
@@ -136,17 +143,21 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
   Widget _managerBody() {
     final t = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(
             children: [
-              Text('Week: $_weekKey', style: t.textTheme.titleMedium),
+              Text(
+                '${l10n.week}: $_weekKey',
+                style: t.textTheme.titleMedium,
+              ),
               const Spacer(),
               TextButton(
                 onPressed: _pickWeek,
-                child: const Text('Change week'),
+                child: Text(l10n.changeWeek),
               ),
             ],
           ),
@@ -154,7 +165,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            'Earnings are calculated from approved pieces Ãƒâ€” operation rate snapshot.',
+            l10n.earningsHint,
             style: t.textTheme.bodySmall?.copyWith(
               color: t.colorScheme.onSurfaceVariant,
             ),
@@ -169,14 +180,18 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 return const LoadingView();
               }
               if (snap.hasError) {
-                return Center(child: Text('Error: ${snap.error}'));
+                return ErrorState(
+                  message: l10n.errorPrefix('${snap.error}'),
+                  retryLabel: l10n.retry,
+                  onRetry: _reload,
+                );
               }
               final items = snap.data ?? [];
               if (items.isEmpty) {
-                return const EmptyState(
+                return EmptyState(
                   icon: Icons.account_balance_wallet_outlined,
-                  title: 'No approved earnings for this week',
-                  message: 'Approve worker submissions to generate weekly salary records.',
+                  title: l10n.noApprovedEarnings,
+                  message: l10n.noApprovedEarningsHint,
                 );
               }
               return RefreshIndicator(
@@ -209,12 +224,12 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                           child: ListTile(
                             title: Text(workerName),
                             subtitle: Text(
-                              '$pieces approved pieces Ã¢â‚¬Â¢ ${AppUtils.formatCurrency(amount)}\n${recorded ? 'Record: ${(rec['status'] as String).toUpperCase()}' : 'Not recorded yet'}',
+                              '${l10n.piecesCount('$pieces')} • ${AppUtils.formatCurrency(amount)}\n${recorded ? l10n.recordStatus((rec['status'] as String).toUpperCase()) : l10n.notRecorded}',
                             ),
                             isThreeLine: true,
                             trailing: paid
-                                ? const StatusChip(
-                                    label: 'Paid',
+                                ? StatusChip(
+                                    label: l10n.paid,
                                     color: Colors.green,
                                   )
                                 : FilledButton.tonal(
@@ -224,7 +239,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                       amount,
                                     ),
                                     child: Text(
-                                      recorded ? 'Mark paid' : 'Record & Pay',
+                                      recorded ? l10n.markPaid : l10n.recordAndPay,
                                     ),
                                   ),
                           ),
@@ -243,12 +258,13 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
   Widget _workerBody() {
     final app = context.watch<AppState>();
+    final l10n = AppLocalizations.of(context)!;
     final wid = app.currentUser?.workerId;
     if (wid == null) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.person_off_outlined,
-        title: 'No worker profile linked',
-        message: 'Ask the manager to link this login to a worker record.',
+        title: l10n.noWorkerProfile,
+        message: l10n.linkWorkerHint,
       );
     }
     return RefreshIndicator(
@@ -277,24 +293,24 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Earnings summary',
+                          l10n.earningsSummary,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 12),
-                        _row('Approved pieces', '$approvedPieces'),
+                        _row(l10n.approvedPieces, '$approvedPieces'),
                         _row(
-                          'Approved earnings',
+                          l10n.approvedEarnings,
                           AppUtils.formatCurrency(approvedAmount),
                         ),
                         _row(
-                          'Paid amount',
+                          l10n.paidAmount,
                           AppUtils.formatCurrency(paidAmount),
                         ),
                         _row(
-                          'Balance (approved - paid)',
+                          l10n.balance,
                           AppUtils.formatCurrency(approvedAmount - paidAmount),
                         ),
-                        _row('Pending pieces', '$pendingPieces'),
+                        _row(l10n.pendingPieces, '$pendingPieces'),
                       ],
                     ),
                   ),
@@ -304,7 +320,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Payment history',
+            l10n.paymentHistory,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -315,14 +331,18 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 return const SizedBox(height: 120, child: LoadingView());
               }
               if (snap.hasError) {
-                return AppCard(child: Text('Error: ${snap.error}'));
+                return ErrorState(
+                  message: l10n.errorPrefix('${snap.error}'),
+                  retryLabel: l10n.retry,
+                  onRetry: _reload,
+                );
               }
               final items = snap.data ?? [];
               if (items.isEmpty) {
-                return const AppCard(
+                return AppCard(
                   child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('No payment records yet.'),
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.noPaymentRecords),
                   ),
                 );
               }
@@ -344,7 +364,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                           ),
                         ),
                         trailing: StatusChip(
-                          label: paid ? 'Paid' : 'Unpaid',
+                          label: paid ? l10n.paid : l10n.unpaid,
                           color: paid ? Colors.green : Colors.orange,
                         ),
                       ),
@@ -365,7 +385,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       child: Row(
         children: [
           Expanded(child: Text(label)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(value, style: Theme.of(context).textTheme.labelLarge),
         ],
       ),
     );

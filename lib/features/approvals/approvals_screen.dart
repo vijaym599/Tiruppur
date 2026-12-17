@@ -6,6 +6,7 @@ import '../../core/utils/app_utils.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/utils/error_mapper.dart';
 import '../../data/repositories/work_repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class ApprovalsScreen extends StatefulWidget {
   const ApprovalsScreen({super.key});
@@ -35,6 +36,9 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   );
 
   Future<void> _review(Map<String, Object?> row) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
     final qtyCtrl = TextEditingController(text: '${row['quantity']}');
     final noteCtrl = TextEditingController();
     final action = await showModalBottomSheet<String>(
@@ -52,28 +56,28 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Review submission',
+              l10n.reviewSubmission,
               style: Theme.of(ctx).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text('${row['worker_name']} - ${row['operation_name']}'),
             Text('${row['order_no']} / ${row['style_name']}'),
             Text(
-              'Date: ${row['work_date']}  |  Submitted qty: ${row['quantity']}',
+              '${l10n.date}: ${row['work_date']}  |  ${l10n.submittedQty('${row['quantity']}')}',
             ),
             Text(
-              'Rate: ${AppUtils.formatCurrency((row['rate_snapshot'] as num).toDouble())} / piece',
+              '${l10n.ratePerPiece}: ${AppUtils.formatCurrency((row['rate_snapshot'] as num).toDouble())} ${l10n.perPiece}',
             ),
             const SizedBox(height: 12),
             TextField(
               controller: qtyCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Approved quantity'),
+              decoration: InputDecoration(labelText: l10n.approvedQuantity),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: noteCtrl,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
+              decoration: InputDecoration(labelText: l10n.noteOptional),
             ),
             const SizedBox(height: 14),
             Row(
@@ -81,14 +85,14 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(ctx, 'reject'),
-                    child: const Text('Reject'),
+                    child: Text(l10n.reject),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.pop(ctx, 'approve'),
-                    child: const Text('Approve'),
+                    child: Text(l10n.approve),
                   ),
                 ),
               ],
@@ -98,8 +102,6 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
       ),
     );
     if (action == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final actor = context.read<AppState>().currentUser;
     try {
       final approve = action == 'approve';
       final approvedQty = int.tryParse(qtyCtrl.text.trim());
@@ -115,7 +117,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            approve ? 'Submission approved.' : 'Submission rejected.',
+            approve ? l10n.submissionApproved : l10n.submissionRejected,
           ),
         ),
       );
@@ -128,19 +130,20 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     if (!isManager) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Approvals')),
-        body: const EmptyState(
+        appBar: AppBar(title: Text(l10n.approvals)),
+        body: EmptyState(
           icon: Icons.lock_outline,
-          title: 'Manager access only',
-          message: 'Only managers can review submissions.',
+          title: l10n.managerOnly,
+          message: l10n.managerOnlyHint,
         ),
       );
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Approvals'),
+        title: Text(l10n.approvals),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
@@ -150,10 +153,10 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'pending', label: Text('Pending')),
-                ButtonSegment(value: 'approved', label: Text('Approved')),
-                ButtonSegment(value: 'rejected', label: Text('Rejected')),
+              segments: [
+                ButtonSegment(value: 'pending', label: Text(l10n.pending)),
+                ButtonSegment(value: 'approved', label: Text(l10n.approved)),
+                ButtonSegment(value: 'rejected', label: Text(l10n.rejected)),
               ],
               selected: {_status},
               onSelectionChanged: (s) {
@@ -175,16 +178,14 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                   return const LoadingView();
                 }
                 if (snap.hasError) {
-                  return Center(child: Text('Error: ${snap.error}'));
+                  return Center(child: Text(l10n.errorPrefix('${snap.error}')));
                 }
                 final items = snap.data ?? [];
                 if (items.isEmpty) {
                   return EmptyState(
                     icon: Icons.fact_check_outlined,
-                    title: 'No $_status submissions',
-                    message: _status == 'pending'
-                        ? 'New worker submissions will appear here for review.'
-                        : null,
+                    title: l10n.noStatusSubmissions(_status),
+                    message: _status == 'pending' ? l10n.noData : null,
                   );
                 }
                 return RefreshIndicator(
@@ -211,18 +212,18 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                             '${r['worker_name']} - ${r['operation_name']}',
                           ),
                           subtitle: Text(
-                            '${r['order_no']} / ${r['style_name']}\n${r['work_date']}  |  Qty $qty${approvedQty != null ? ' -> approved $approvedQty' : ''}  |  ${AppUtils.formatCurrency(amount)}',
+                            '${r['order_no']} / ${r['style_name']}\n${r['work_date']}  |  ${l10n.qty('$qty')}${approvedQty != null ? ' -> ${l10n.approvedQty('$approvedQty')}' : ''}  |  ${AppUtils.formatCurrency(amount)}',
                           ),
                           isThreeLine: true,
                           trailing: status == 'pending'
                               ? FilledButton.tonal(
                                   onPressed: () => _review(r),
-                                  child: const Text('Review'),
+                                  child: Text(l10n.review),
                                 )
                               : StatusChip(
                                   label: status == 'approved'
-                                      ? 'Approved'
-                                      : 'Rejected',
+                                      ? l10n.approved
+                                      : l10n.rejected,
                                   color: status == 'approved'
                                       ? Colors.green
                                       : Colors.red,

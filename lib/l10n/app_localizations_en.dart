@@ -680,4 +680,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workerLoginMissing => 'No login is linked to this worker.';
+
+  @override
+  String noStatusSubmissions(Object status) {
+    return 'No $status submissions';
+  }
+
+  @override
+  String get styleWise => 'Style-wise';
+
+  @override
+  String get noStyleProduction => 'No production data by style';
+
+  @override
+  String get noStyleProductionHint =>
+      'Submissions will be grouped by style, order, operation and worker here.';
+
+  @override
+  String completedApproved(Object approved, Object completed) {
+    return 'Completed $completed • Approved $approved';
+  }
+
+  @override
+  String get loadError => 'Could not load data';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get operation => 'Operation';
+
+  @override
+  String get createOperationFirst => 'Create an operation first.';
+
+  @override
+  String get addWorkersFirst => 'Add active workers first.';
+
+  @override
+  String get mapOperationsFirst => 'Map operations to this style first.';
+
+  @override
+  String assignmentsCount(Object count) {
+    return '$count assignments';
+  }
+
+  @override
+  String dueDate(Object value) {
+    return 'Due: $value';
+  }
+
+  @override
+  String get order => 'Order';
+
+  @override
+  String styleLabel(Object value) {
+    return 'Style: $value';
+  }
+
+  @override
+  String markPaidConfirm(Object amount, Object week, Object worker) {
+    return 'Mark $week for $worker as paid?\n\nAmount: $amount\n\nThis action records payment and prevents double payment for the same approved submissions.';
+  }
+
+  @override
+  String couldNotMarkPaid(Object error) {
+    return 'Could not mark paid: $error';
+  }
+
+  @override
+  String approvedPiecesWeeks(Object pieces, Object weeks) {
+    return '$pieces approved pieces across $weeks week(s)';
+  }
+
+  @override
+  String paidLabel(Object value) {
+    return 'Paid: $value';
+  }
+
+  @override
+  String balanceLabel(Object value) {
+    return 'Balance: $value';
+  }
+
+  @override
+  String get removeAssignmentConfirm => 'Remove this assignment?';
+
+  @override
+  String get removeOperationMappingConfirm =>
+      'Remove this operation from the style?';
 }

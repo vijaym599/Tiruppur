@@ -6,6 +6,7 @@ import '../../core/utils/app_utils.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class OperationsScreen extends StatefulWidget {
   const OperationsScreen({super.key});
@@ -25,6 +26,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
   void _reload() => setState(() => _future = _repo.listOperations());
 
   Future<void> _edit([Operation? op]) async {
+    final l10n = AppLocalizations.of(context)!;
     final form = GlobalKey<FormState>();
     final name = TextEditingController(text: op?.name ?? '');
     final rate = TextEditingController(
@@ -49,17 +51,15 @@ class _OperationsScreenState extends State<OperationsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  op == null ? 'Add operation' : 'Edit operation',
+                  op == null ? l10n.addOperation : l10n.editOperation,
                   style: Theme.of(ctx).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: name,
-                  decoration: const InputDecoration(
-                    labelText: 'Operation name (e.g. Sleeve attach)',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.operationName),
                   validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Required' : null,
+                      v == null || v.trim().isEmpty ? l10n.required : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -67,18 +67,16 @@ class _OperationsScreenState extends State<OperationsScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Default rate per piece (â‚¹)',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.defaultRate),
                   validator: (v) {
                     final n = double.tryParse(v?.trim() ?? '');
-                    if (n == null || n < 0) return 'Enter a valid rate';
+                    if (n == null || n < 0) return l10n.enterValidRate;
                     return null;
                   },
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Active'),
+                  title: Text(l10n.active),
                   value: active,
                   onChanged: (v) => setS(() => active = v),
                 ),
@@ -97,12 +95,12 @@ class _OperationsScreenState extends State<OperationsScreen> {
                     } catch (e) {
                       if (ctx.mounted) {
                         ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(content: Text('Could not save: $e')),
+                          SnackBar(content: Text(l10n.couldNotSave('$e'))),
                         );
                       }
                     }
                   },
-                  child: const Text('Save'),
+                  child: Text(l10n.save),
                 ),
               ],
             ),
@@ -116,8 +114,9 @@ class _OperationsScreenState extends State<OperationsScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Operations')),
+      appBar: AppBar(title: Text(l10n.operations)),
       floatingActionButton: isManager
           ? FloatingActionButton(
               onPressed: () => _edit(),
@@ -130,14 +129,20 @@ class _OperationsScreenState extends State<OperationsScreen> {
           if (snap.connectionState == ConnectionState.waiting) {
             return const LoadingView();
           }
-          if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
+          if (snap.hasError) {
+            return ErrorState(
+              message: l10n.errorPrefix('${snap.error}'),
+              retryLabel: l10n.retry,
+              onRetry: _reload,
+            );
+          }
           final items = snap.data ?? [];
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.build_outlined,
-              title: 'No operations yet',
-              message: 'Add reusable stitching operations with default rates.',
-              actionLabel: isManager ? 'Add operation' : null,
+              title: l10n.noOperations,
+              message: l10n.noOperationsHint,
+              actionLabel: isManager ? l10n.addOperation : null,
               onAction: isManager ? () => _edit() : null,
             );
           }
@@ -152,10 +157,10 @@ class _OperationsScreenState extends State<OperationsScreen> {
                 child: ListTile(
                   title: Text(o.name),
                   subtitle: Text(
-                    'Default: ${AppUtils.formatCurrency(o.defaultRate)} / piece',
+                    '${l10n.ratePerPiece}: ${AppUtils.formatCurrency(o.defaultRate)} ${l10n.perPiece}',
                   ),
                   trailing: StatusChip(
-                    label: o.isActive ? 'Active' : 'Inactive',
+                    label: o.isActive ? l10n.active : l10n.inactive,
                     color: o.isActive ? Colors.green : Colors.grey,
                   ),
                   onTap: isManager ? () => _edit(o) : null,

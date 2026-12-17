@@ -687,4 +687,93 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get workerLoginMissing =>
       'இந்த தொழிலாளருக்கு உள்நுழைவு இணைக்கப்படவில்லை.';
+
+  @override
+  String noStatusSubmissions(Object status) {
+    return '$status சமர்ப்பிப்புகள் இல்லை';
+  }
+
+  @override
+  String get styleWise => 'ஸ்டைல் வாரியாக';
+
+  @override
+  String get noStyleProduction => 'ஸ்டைல் வாரியான உற்பத்தி தரவு இல்லை';
+
+  @override
+  String get noStyleProductionHint =>
+      'சமர்ப்பிப்புகள் ஸ்டைல், ஆர்டர், பணி மற்றும் தொழிலாளர் வாரியாக இங்கே காட்டப்படும்.';
+
+  @override
+  String completedApproved(Object approved, Object completed) {
+    return 'முடிக்கப்பட்டது $completed • அங்கீகரிக்கப்பட்டது $approved';
+  }
+
+  @override
+  String get loadError => 'தரவை ஏற்ற முடியவில்லை';
+
+  @override
+  String get retry => 'மீண்டும் முயற்சி';
+
+  @override
+  String get operation => 'பணி';
+
+  @override
+  String get createOperationFirst => 'முதலில் ஒரு பணியை உருவாக்கவும்.';
+
+  @override
+  String get addWorkersFirst =>
+      'முதலில் செயலில் உள்ள தொழிலாளர்களைச் சேர்க்கவும்.';
+
+  @override
+  String get mapOperationsFirst => 'முதலில் இந்த ஸ்டைலுக்கு பணிகளை இணைக்கவும்.';
+
+  @override
+  String assignmentsCount(Object count) {
+    return '$count ஒதுக்கீடுகள்';
+  }
+
+  @override
+  String dueDate(Object value) {
+    return 'காலாவதி: $value';
+  }
+
+  @override
+  String get order => 'ஆர்டர்';
+
+  @override
+  String styleLabel(Object value) {
+    return 'ஸ்டைல்: $value';
+  }
+
+  @override
+  String markPaidConfirm(Object amount, Object week, Object worker) {
+    return '$week வாரத்தை $workerக்காக செலுத்தப்பட்டதாகக் குறிக்கவா?\n\nதொகை: $amount\n\nஇந்த நடவடிக்கை கொடுப்பனவைப் பதிவு செய்து, அதே அங்கீகரிக்கப்பட்ட சமர்ப்பிப்புகளுக்கு மீண்டும் பணம் செலுத்துவதைத் தடுக்கிறது.';
+  }
+
+  @override
+  String couldNotMarkPaid(Object error) {
+    return 'செலுத்தப்பட்டதாகக் குறிக்க முடியவில்லை: $error';
+  }
+
+  @override
+  String approvedPiecesWeeks(Object pieces, Object weeks) {
+    return '$pieces அங்கீகரிக்கப்பட்ட பீஸ்கள், $weeks வாரம்(கள்)';
+  }
+
+  @override
+  String paidLabel(Object value) {
+    return 'செலுத்தியது: $value';
+  }
+
+  @override
+  String balanceLabel(Object value) {
+    return 'மீதம்: $value';
+  }
+
+  @override
+  String get removeAssignmentConfirm => 'இந்த ஒதுக்கீட்டை நீக்கவா?';
+
+  @override
+  String get removeOperationMappingConfirm =>
+      'இந்த பணியை ஸ்டைலிலிருந்து நீக்கவா?';
 }

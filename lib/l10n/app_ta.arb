@@ -1,4 +1,4 @@
-﻿{
+{
   "@@locale": "ta",
   "appTitle": "திருப்பூர் லைன் மேனேஜர்",
   "login": "உள்நுழை",
@@ -210,5 +210,26 @@
   "loginEnabled": "உள்நுழைவு இயக்கப்பட்டது",
   "saved": "சேமிக்கப்பட்டது.",
   "workerLoginMissing": "இந்த தொழிலாளருக்கு உள்நுழைவு இணைக்கப்படவில்லை.",
-  "noStatusSubmissions": "{status} சமர்ப்பிப்புகள் இல்லை"
+  "noStatusSubmissions": "{status} சமர்ப்பிப்புகள் இல்லை",
+  "styleWise": "ஸ்டைல் வாரியாக",
+  "noStyleProduction": "ஸ்டைல் வாரியான உற்பத்தி தரவு இல்லை",
+  "noStyleProductionHint": "சமர்ப்பிப்புகள் ஸ்டைல், ஆர்டர், பணி மற்றும் தொழிலாளர் வாரியாக இங்கே காட்டப்படும்.",
+  "completedApproved": "முடிக்கப்பட்டது {completed} • அங்கீகரிக்கப்பட்டது {approved}",
+  "loadError": "தரவை ஏற்ற முடியவில்லை",
+  "retry": "மீண்டும் முயற்சி",
+  "operation": "பணி",
+  "createOperationFirst": "முதலில் ஒரு பணியை உருவாக்கவும்.",
+  "addWorkersFirst": "முதலில் செயலில் உள்ள தொழிலாளர்களைச் சேர்க்கவும்.",
+  "mapOperationsFirst": "முதலில் இந்த ஸ்டைலுக்கு பணிகளை இணைக்கவும்.",
+  "assignmentsCount": "{count} ஒதுக்கீடுகள்",
+  "dueDate": "காலாவதி: {value}",
+  "order": "ஆர்டர்",
+  "styleLabel": "ஸ்டைல்: {value}",
+  "markPaidConfirm": "{week} வாரத்தை {worker}க்காக செலுத்தப்பட்டதாகக் குறிக்கவா?\n\nதொகை: {amount}\n\nஇந்த நடவடிக்கை கொடுப்பனவைப் பதிவு செய்து, அதே அங்கீகரிக்கப்பட்ட சமர்ப்பிப்புகளுக்கு மீண்டும் பணம் செலுத்துவதைத் தடுக்கிறது.",
+  "couldNotMarkPaid": "செலுத்தப்பட்டதாகக் குறிக்க முடியவில்லை: {error}",
+  "approvedPiecesWeeks": "{pieces} அங்கீகரிக்கப்பட்ட பீஸ்கள், {weeks} வாரம்(கள்)",
+  "paidLabel": "செலுத்தியது: {value}",
+  "balanceLabel": "மீதம்: {value}",
+  "removeAssignmentConfirm": "இந்த ஒதுக்கீட்டை நீக்கவா?",
+  "removeOperationMappingConfirm": "இந்த பணியை ஸ்டைலிலிருந்து நீக்கவா?"
 }

@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/utils/app_utils.dart';
+import '../../core/utils/error_mapper.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class StylesScreen extends StatefulWidget {
   const StylesScreen({super.key});
@@ -36,8 +38,9 @@ class _StylesScreenState extends State<StylesScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Garment Styles')),
+      appBar: AppBar(title: Text(l10n.garmentStyles)),
       floatingActionButton: isManager
           ? FloatingActionButton(
               onPressed: () => _addOrEdit(),
@@ -50,14 +53,20 @@ class _StylesScreenState extends State<StylesScreen> {
           if (snap.connectionState == ConnectionState.waiting) {
             return const LoadingView();
           }
-          if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
+          if (snap.hasError) {
+            return ErrorState(
+              message: l10n.errorPrefix('${snap.error}'),
+              retryLabel: l10n.retry,
+              onRetry: _reload,
+            );
+          }
           final items = snap.data ?? [];
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.checkroom_outlined,
-              title: 'No styles yet',
-              message: 'Add a garment style to start creating orders.',
-              actionLabel: isManager ? 'Add style' : null,
+              title: l10n.noStyles,
+              message: l10n.noStylesHint,
+              actionLabel: isManager ? l10n.addStyle : null,
               onAction: isManager ? () => _addOrEdit() : null,
             );
           }
@@ -70,17 +79,17 @@ class _StylesScreenState extends State<StylesScreen> {
               return AppCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
-                  title: Text('${s.code} Ã¢â‚¬Â¢ ${s.name}'),
+                  title: Text('${s.code} • ${s.name}'),
                   subtitle: Text(
                     s.description?.isNotEmpty == true
                         ? s.description!
-                        : (s.isActive ? 'Active' : 'Inactive'),
+                        : (s.isActive ? l10n.active : l10n.inactive),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       StatusChip(
-                        label: s.isActive ? 'Active' : 'Inactive',
+                        label: s.isActive ? l10n.active : l10n.inactive,
                         color: s.isActive ? Colors.green : Colors.grey,
                       ),
                       const Icon(Icons.chevron_right),
@@ -142,6 +151,7 @@ class _StyleFormState extends State<_StyleForm> {
   }
 
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
@@ -156,8 +166,15 @@ class _StyleFormState extends State<_StyleForm> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.couldNotSave(
+                friendlyError(e).message,
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -166,6 +183,7 @@ class _StyleFormState extends State<_StyleForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -180,44 +198,40 @@ class _StyleFormState extends State<_StyleForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.style == null ? 'Add style' : 'Edit style',
+              widget.style == null ? l10n.addStyle : l10n.editStyle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _code,
-              decoration: const InputDecoration(
-                labelText: 'Style code (e.g. ST-101)',
-              ),
+              decoration: InputDecoration(labelText: l10n.styleCode),
               validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+                  v == null || v.trim().isEmpty ? l10n.required : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Style name'),
+              decoration: InputDecoration(labelText: l10n.styleName),
               validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+                  v == null || v.trim().isEmpty ? l10n.required : null,
             ),
             const SizedBox(height: 10),
             TextFormField(
               controller: _desc,
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
-              ),
+              decoration: InputDecoration(labelText: l10n.descriptionOptional),
               maxLines: 2,
             ),
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Active'),
+              title: Text(l10n.active),
               value: _active,
               onChanged: (v) => setState(() => _active = v),
             ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Saving...' : 'Save'),
+              child: Text(_saving ? l10n.saving : l10n.save),
             ),
           ],
         ),
@@ -259,12 +273,15 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
   }
 
   Future<void> _addOperation() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
     final allOps = await _repo.listOperations();
     final available = allOps.where((o) => o.isActive).toList();
     if (!mounted) return;
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Create an operation first.')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.createOperationFirst)),
       );
       return;
     }
@@ -276,7 +293,7 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Add operation to style'),
+          title: Text(l10n.addOperationToStyle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -291,7 +308,7 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                     rateCtrl.text = (v?.defaultRate ?? 0).toStringAsFixed(2);
                   });
                 },
-                decoration: const InputDecoration(labelText: 'Operation'),
+                decoration: InputDecoration(labelText: l10n.operation),
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -299,20 +316,18 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Rate per piece (Ã¢â€šÂ¹)',
-                ),
+                decoration: InputDecoration(labelText: l10n.ratePerPiece),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Add'),
+              child: Text(l10n.add),
             ),
           ],
         ),
@@ -322,7 +337,7 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
       final rate =
           double.tryParse(rateCtrl.text.trim()) ?? selected!.defaultRate;
       await _repo.upsertStyleOperation(
-        actor: context.read<AppState>().currentUser,
+        actor: actor,
         styleId: widget.styleId,
         operationId: selected!.id,
         rate: rate,
@@ -344,10 +359,11 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_style?.name ?? 'Style'),
+        title: Text(_style?.name ?? l10n.garmentStyle),
         actions: [
           if (isManager)
             IconButton(onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
@@ -357,7 +373,7 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
           ? FloatingActionButton.extended(
               onPressed: _addOperation,
               icon: const Icon(Icons.add),
-              label: const Text('Add operation'),
+              label: Text(l10n.addOperation),
             )
           : null,
       body: _loading
@@ -371,7 +387,7 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_style!.code} Ã¢â‚¬Â¢ ${_style!.name}',
+                          '${_style!.code} • ${_style!.name}',
                           style: t.textTheme.titleMedium,
                         ),
                         if (_style!.description != null) ...[
@@ -385,20 +401,19 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                         ],
                         const SizedBox(height: 8),
                         StatusChip(
-                          label: _style!.isActive ? 'Active' : 'Inactive',
+                          label: _style!.isActive ? l10n.active : l10n.inactive,
                           color: _style!.isActive ? Colors.green : Colors.grey,
                         ),
                       ],
                     ),
                   ),
                 const SizedBox(height: 16),
-                Text('Operations & rates', style: t.textTheme.titleMedium),
-                const SizedBox(height: 8),
+                SectionTitle(title: l10n.operationsAndRates),
                 if (_ops.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.build_outlined,
-                    title: 'No operations mapped',
-                    message: 'Add stitching operations and their piece rates for this style.',
+                    title: l10n.noOperationsMapped,
+                    message: l10n.noOperationsMappedHint,
                   )
                 else
                   ..._ops.map(
@@ -412,19 +427,31 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                         child: ListTile(
                           title: Text(r['operation_name'] as String),
                           subtitle: Text(
-                            'Rate: ${AppUtils.formatCurrency((r['rate'] as num).toDouble())} / piece',
+                            '${l10n.ratePerPiece}: ${AppUtils.formatCurrency((r['rate'] as num).toDouble())} ${l10n.perPiece}',
                           ),
                           trailing: isManager
                               ? IconButton(
                                   icon: const Icon(Icons.delete_outline),
-                                  onPressed: () async {
-                                    await _repo.deleteStyleOperation(
-                                      actor: context
-                                          .read<AppState>()
-                                          .currentUser,
-                                      r['id'] as String,
+                                  onPressed: () {
+                                    final actor =
+                                        context.read<AppState>().currentUser;
+                                    showDialog<bool>(
+                                      context: context,
+                                      builder: (_) => ConfirmDialog(
+                                        title:
+                                            l10n.removeOperationMappingConfirm,
+                                        message: r['operation_name'] as String,
+                                        cancelLabel: l10n.cancel,
+                                        confirmLabel: l10n.delete,
+                                        onConfirm: () async {
+                                          await _repo.deleteStyleOperation(
+                                            actor: actor,
+                                            r['id'] as String,
+                                          );
+                                          if (mounted) _load();
+                                        },
+                                      ),
                                     );
-                                    _load();
                                   },
                                 )
                               : null,

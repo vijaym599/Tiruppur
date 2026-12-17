@@ -6,6 +6,7 @@ import '../../core/utils/app_utils.dart';
 import '../../core/widgets/app_widgets.dart';
 
 import '../../data/repositories/work_repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -22,7 +23,7 @@ class _ReportsScreenState extends State<ReportsScreen>
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 3, vsync: this);
+    _tab = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -35,16 +36,18 @@ class _ReportsScreenState extends State<ReportsScreen>
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final isManager = app.isManager;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports'),
+        title: Text(l10n.reports),
         bottom: isManager
             ? TabBar(
                 controller: _tab,
-                tabs: const [
-                  Tab(text: 'Weekly'),
-                  Tab(text: 'Worker-wise'),
-                  Tab(text: 'Operations'),
+                tabs: [
+                  Tab(text: l10n.weekly),
+                  Tab(text: l10n.workerWise),
+                  Tab(text: l10n.operationReport),
+                  Tab(text: l10n.styleWise),
                 ],
               )
             : null,
@@ -56,6 +59,7 @@ class _ReportsScreenState extends State<ReportsScreen>
                 _WeeklyReport(repo: _payments),
                 _WorkerReport(repo: _payments),
                 _OperationReport(subRepo: _subs),
+                _StyleReport(subRepo: _subs),
               ],
             )
           : _WorkerSelfReport(
@@ -72,6 +76,7 @@ class _WeeklyReport extends StatelessWidget {
   const _WeeklyReport({required this.repo});
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final week = AppUtils.weekKey(DateTime.now());
     return FutureBuilder<List<Map<String, Object?>>>(
       future: repo.weeklySummaries(weekKey: week),

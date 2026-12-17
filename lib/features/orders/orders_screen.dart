@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/utils/app_utils.dart';
+import '../../core/utils/error_mapper.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
 import '../../data/repositories/work_repositories.dart';
+import '../../l10n/app_localizations.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -36,8 +38,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Orders')),
+      appBar: AppBar(title: Text(l10n.orders)),
       floatingActionButton: isManager
           ? FloatingActionButton(
               onPressed: _create,
@@ -50,14 +53,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
           if (snap.connectionState == ConnectionState.waiting) {
             return const LoadingView();
           }
-          if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
+          if (snap.hasError) {
+            return ErrorState(
+              message: l10n.errorPrefix('${snap.error}'),
+              retryLabel: l10n.retry,
+              onRetry: _reload,
+            );
+          }
           final items = snap.data ?? [];
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.assignment_outlined,
-              title: 'No orders yet',
-              message: 'Create an order, then assign operations to workers.',
-              actionLabel: isManager ? 'Create order' : null,
+              title: l10n.noOrders,
+              message: l10n.noOrdersHint,
+              actionLabel: isManager ? l10n.createOrder : null,
               onAction: isManager ? _create : null,
             );
           }
@@ -71,12 +80,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
               return AppCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
-                  title: Text('${o['order_no']} Ã¢â‚¬Â¢ ${o['customer_name']}'),
+                  title: Text('${o['order_no']} • ${o['customer_name']}'),
                   subtitle: Text(
-                    '${o['style_code']} ${o['style_name']}  Ã¢â‚¬Â¢  Qty ${o['quantity']}  Ã¢â‚¬Â¢  ${(o['assignment_count'] as num).toInt()} assignments',
+                    '${o['style_code']} ${o['style_name']}  •  ${l10n.qty('${o['quantity']}')}  •  ${l10n.assignmentsCount('${(o['assignment_count'] as num).toInt()}')}',
                   ),
                   trailing: StatusChip(
-                    label: status == 'open' ? 'Open' : 'Closed',
+                    label: status == 'open' ? l10n.open : l10n.closed,
                     color: status == 'open' ? Colors.blue : Colors.grey,
                   ),
                   onTap: () async {
@@ -140,9 +149,11 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
     if (_styleId == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Select a style')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.selectStyle)),
+      );
       return;
     }
     setState(() => _saving = true);
@@ -159,8 +170,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not save order: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.couldNotSave(friendlyError(e).message))),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -169,8 +181,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('New order')),
+      appBar: AppBar(title: Text(l10n.newOrder)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -181,42 +194,40 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
               children: [
                 TextFormField(
                   controller: _orderNo,
-                  decoration: const InputDecoration(labelText: 'Order number'),
+                  decoration: InputDecoration(labelText: l10n.orderNumber),
                   validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Required' : null,
+                      v == null || v.trim().isEmpty ? l10n.required : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _customer,
-                  decoration: const InputDecoration(labelText: 'Customer name'),
+                  decoration: InputDecoration(labelText: l10n.customerName),
                   validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Required' : null,
+                      v == null || v.trim().isEmpty ? l10n.required : null,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: _styleId,
-                  decoration: const InputDecoration(labelText: 'Garment style'),
+                  decoration: InputDecoration(labelText: l10n.garmentStyle),
                   items: _styles
                       .map(
                         (s) => DropdownMenuItem(
                           value: s.id,
-                          child: Text('${s.code} Ã¢â‚¬Â¢ ${s.name}'),
+                          child: Text('${s.code} • ${s.name}'),
                         ),
                       )
                       .toList(),
                   onChanged: (v) => setState(() => _styleId = v),
-                  validator: (v) => v == null ? 'Select a style' : null,
+                  validator: (v) => v == null ? l10n.selectStyle : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _qty,
-                  decoration: const InputDecoration(
-                    labelText: 'Order quantity (pieces)',
-                  ),
+                  decoration: InputDecoration(labelText: l10n.orderQuantity),
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     final n = int.tryParse(v?.trim() ?? '');
-                    if (n == null || n <= 0) return 'Enter a valid quantity';
+                    if (n == null || n <= 0) return l10n.enterValidQuantity;
                     return null;
                   },
                 ),
@@ -234,14 +245,14 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                   icon: const Icon(Icons.calendar_today_outlined),
                   label: Text(
                     _due == null
-                        ? 'Due date (optional)'
-                        : 'Due: ${AppUtils.formatDate(_due!)}',
+                        ? l10n.dueDateOptional
+                        : l10n.dueDate(AppUtils.formatDate(_due!)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Saving...' : 'Create order'),
+                  child: Text(_saving ? l10n.saving : l10n.createOrder),
                 ),
               ],
             ),
@@ -293,18 +304,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _addAssignment() async {
     if (_order == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
     final workers = (await _master.listWorkers(includeInactive: false));
     final ops = await _master.listStyleOperations(_order!.styleId);
     if (!mounted) return;
     if (workers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add active workers first.')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.addWorkersFirst)),
       );
       return;
     }
     if (ops.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Map operations to this style first.')),
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.mapOperationsFirst)),
       );
       return;
     }
@@ -315,13 +329,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Assign operation to worker'),
+          title: Text(l10n.assignOperationToWorker),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: workerId,
-                decoration: const InputDecoration(labelText: 'Worker'),
+                decoration: InputDecoration(labelText: l10n.worker),
                 items: workers
                     .map(
                       (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
@@ -332,7 +346,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: styleOpId,
-                decoration: const InputDecoration(labelText: 'Operation'),
+                decoration: InputDecoration(labelText: l10n.operation),
                 items: ops
                     .map(
                       (o) => DropdownMenuItem(
@@ -355,7 +369,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Rate snapshot: ${AppUtils.formatCurrency(rate)} / piece',
+                  '${l10n.rateSnapshot}: ${AppUtils.formatCurrency(rate)} ${l10n.perPiece}',
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
               ),
@@ -364,18 +378,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Assign'),
+              child: Text(l10n.assign),
             ),
           ],
         ),
       ),
     );
     if (ok == true && workerId != null && styleOpId != null) {
-      final actor = context.read<AppState>().currentUser;
       final row = ops.firstWhere((x) => x['id'] == styleOpId);
       await _orders.addAssignment(
         actor: actor,
@@ -408,15 +421,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isManager = context.watch<AppState>().isManager;
+    final l10n = AppLocalizations.of(context)!;
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_order?.orderNo ?? 'Order'),
+        title: Text(_order?.orderNo ?? l10n.order),
         actions: [
           if (isManager && _order != null)
             TextButton(
               onPressed: _toggleOrder,
-              child: Text(_order!.status == 'open' ? 'Close' : 'Reopen'),
+              child: Text(_order!.status == 'open' ? l10n.close : l10n.reopen),
             ),
         ],
       ),
@@ -424,13 +438,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ? FloatingActionButton.extended(
               onPressed: _addAssignment,
               icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Assign'),
+              label: Text(l10n.assign),
             )
           : null,
       body: _loading
           ? const LoadingView()
           : _order == null
-          ? const Center(child: Text('Order not found'))
+          ? ErrorState(message: l10n.orderNotFound)
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -439,19 +453,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${_order!.orderNo} Ã¢â‚¬Â¢ ${_order!.customerName}',
+                        '${_order!.orderNo} • ${_order!.customerName}',
                         style: t.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Style: ${_style?.code ?? ''} ${_style?.name ?? ''}',
+                        l10n.styleLabel(
+                          '${_style?.code ?? ''} ${_style?.name ?? ''}'.trim(),
+                        ),
                       ),
-                      Text('Quantity: ${_order!.quantity}'),
+                      Text('${l10n.quantity}: ${_order!.quantity}'),
                       if (_order!.dueDate != null)
-                        Text('Due: ${_order!.dueDate}'),
+                        Text(l10n.dueDate('${_order!.dueDate}')),
                       const SizedBox(height: 8),
                       StatusChip(
-                        label: _order!.status == 'open' ? 'Open' : 'Closed',
+                        label: _order!.status == 'open'
+                            ? l10n.open
+                            : l10n.closed,
                         color: _order!.status == 'open'
                             ? Colors.blue
                             : Colors.grey,
@@ -460,13 +478,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('Worker assignments', style: t.textTheme.titleMedium),
-                const SizedBox(height: 8),
+                SectionTitle(title: l10n.workerAssignments),
                 if (_assignments.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.group_outlined,
-                    title: 'No assignments',
-                    message: 'Assign operations to workers for this order.',
+                    title: l10n.noAssignments,
+                    message: l10n.noAssignmentsHint,
                   )
                 else
                   ..._assignments.map(
@@ -479,32 +496,48 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                         child: ListTile(
                           title: Text(
-                            '${a['worker_name']} Ã¢â‚¬Â¢ ${a['operation_name']}',
+                            '${a['worker_name']} • ${a['operation_name']}',
                           ),
                           subtitle: Text(
-                            'Rate: ${AppUtils.formatCurrency((a['rate_snapshot'] as num).toDouble())} / piece  Ã¢â‚¬Â¢  ${a['status']}',
+                            '${l10n.ratePerPiece}: ${AppUtils.formatCurrency((a['rate_snapshot'] as num).toDouble())} ${l10n.perPiece}  •  ${a['status']}',
                           ),
                           trailing: isManager
                               ? IconButton(
                                   icon: const Icon(Icons.remove_circle_outline),
-                                  onPressed: () async {
+                                  onPressed: () {
+                                    final actor =
+                                        context.read<AppState>().currentUser;
                                     final messenger = ScaffoldMessenger.of(
                                       context,
                                     );
-                                    try {
-                                      await _orders.removeAssignment(
-                                        actor: context
-                                            .read<AppState>()
-                                            .currentUser,
-                                        a['id'] as String,
-                                      );
-                                      _load();
-                                    } catch (e) {
-                                      if (!mounted) return;
-                                      messenger.showSnackBar(
-                                        SnackBar(content: Text('$e')),
-                                      );
-                                    }
+                                    showDialog<bool>(
+                                      context: context,
+                                      builder: (_) => ConfirmDialog(
+                                        title: l10n.removeAssignmentConfirm,
+                                        message:
+                                            '${a['worker_name']} • ${a['operation_name']}',
+                                        cancelLabel: l10n.cancel,
+                                        confirmLabel: l10n.delete,
+                                        onConfirm: () async {
+                                          try {
+                                            await _orders.removeAssignment(
+                                              actor: actor,
+                                              a['id'] as String,
+                                            );
+                                            if (mounted) _load();
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            messenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  friendlyError(e).message,
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    );
                                   },
                                 )
                               : null,

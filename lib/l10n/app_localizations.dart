@@ -1351,6 +1351,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No login is linked to this worker.'**
   String get workerLoginMissing;
+
+  /// No description provided for @noStatusSubmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'No {status} submissions'**
+  String noStatusSubmissions(Object status);
+
+  /// No description provided for @styleWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Style-wise'**
+  String get styleWise;
+
+  /// No description provided for @noStyleProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'No production data by style'**
+  String get noStyleProduction;
+
+  /// No description provided for @noStyleProductionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions will be grouped by style, order, operation and worker here.'**
+  String get noStyleProductionHint;
+
+  /// No description provided for @completedApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed {completed} • Approved {approved}'**
+  String completedApproved(Object approved, Object completed);
+
+  /// No description provided for @loadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load data'**
+  String get loadError;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @operation.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation'**
+  String get operation;
+
+  /// No description provided for @createOperationFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an operation first.'**
+  String get createOperationFirst;
+
+  /// No description provided for @addWorkersFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add active workers first.'**
+  String get addWorkersFirst;
+
+  /// No description provided for @mapOperationsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Map operations to this style first.'**
+  String get mapOperationsFirst;
+
+  /// No description provided for @assignmentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} assignments'**
+  String assignmentsCount(Object count);
+
+  /// No description provided for @dueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due: {value}'**
+  String dueDate(Object value);
+
+  /// No description provided for @order.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get order;
+
+  /// No description provided for @styleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Style: {value}'**
+  String styleLabel(Object value);
+
+  /// No description provided for @markPaidConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {week} for {worker} as paid?\n\nAmount: {amount}\n\nThis action records payment and prevents double payment for the same approved submissions.'**
+  String markPaidConfirm(Object amount, Object week, Object worker);
+
+  /// No description provided for @couldNotMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mark paid: {error}'**
+  String couldNotMarkPaid(Object error);
+
+  /// No description provided for @approvedPiecesWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{pieces} approved pieces across {weeks} week(s)'**
+  String approvedPiecesWeeks(Object pieces, Object weeks);
+
+  /// No description provided for @paidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid: {value}'**
+  String paidLabel(Object value);
+
+  /// No description provided for @balanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance: {value}'**
+  String balanceLabel(Object value);
+
+  /// No description provided for @removeAssignmentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this assignment?'**
+  String get removeAssignmentConfirm;
+
+  /// No description provided for @removeOperationMappingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this operation from the style?'**
+  String get removeOperationMappingConfirm;
 }
 
 class _AppLocalizationsDelegate

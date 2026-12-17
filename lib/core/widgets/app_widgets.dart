@@ -77,6 +77,100 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+class ErrorState extends StatelessWidget {
+  final String message;
+  final String? retryLabel;
+  final VoidCallback? onRetry;
+
+  const ErrorState({
+    super.key,
+    required this.message,
+    this.retryLabel,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 44, color: t.colorScheme.error),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: t.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            if (onRetry != null && retryLabel != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh),
+                label: Text(retryLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String title;
+  const SectionTitle({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    );
+  }
+}
+
+class ConfirmDialog extends StatelessWidget {
+  final String title;
+  final String message;
+  final String cancelLabel;
+  final String confirmLabel;
+  final VoidCallback onConfirm;
+
+  const ConfirmDialog({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(context, true);
+            onConfirm();
+          },
+          child: Text(confirmLabel),
+        ),
+      ],
+    );
+  }
+}
+
 class LoadingView extends StatelessWidget {
   final String? message;
   const LoadingView({super.key, this.message});
