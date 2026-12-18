@@ -768,4 +768,190 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get removeOperationMappingConfirm =>
       'Remove this operation from the style?';
+
+  @override
+  String get allWeeks => 'All weeks';
+
+  @override
+  String get allWorkers => 'All workers';
+
+  @override
+  String get allStyles => 'All styles';
+
+  @override
+  String get allOperations => 'All operations';
+
+  @override
+  String weekLabel(Object value) {
+    return 'Week: $value';
+  }
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get searchWorkers => 'Search name, phone or skill';
+
+  @override
+  String get searchOperations => 'Search operation name';
+
+  @override
+  String get searchStyles => 'Search style';
+
+  @override
+  String get noMatches => 'No matching records';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get duplicateWorker => 'A worker with this name already exists.';
+
+  @override
+  String get invalidWorkerName => 'Enter a valid worker name';
+
+  @override
+  String get invalidPhone => 'Enter a valid phone number';
+
+  @override
+  String get duplicateOperation =>
+      'An operation with this name already exists.';
+
+  @override
+  String get invalidOperationName => 'Enter a valid operation name';
+
+  @override
+  String get operationExamples =>
+      'E.g. shoulder joining, neck rib attachment, armhole stitching, bottom hemming, side stitching';
+
+  @override
+  String get operationInUse =>
+      'This operation is used by existing production records and cannot be changed or deleted.';
+
+  @override
+  String get mappingInUse =>
+      'This rate is linked to existing assignments and cannot be removed.';
+
+  @override
+  String get deactivateWorker => 'Deactivate worker';
+
+  @override
+  String get activateWorker => 'Activate worker';
+
+  @override
+  String get deactivateOperation => 'Deactivate operation';
+
+  @override
+  String get activateOperation => 'Activate operation';
+
+  @override
+  String deactivateWorkerConfirm(Object name) {
+    return 'Deactivate $name? Past production, earnings and payments will be preserved.';
+  }
+
+  @override
+  String deactivateOperationConfirm(Object name) {
+    return 'Deactivate $name? Existing assignments and rates will be preserved.';
+  }
+
+  @override
+  String get editRate => 'Edit rate';
+
+  @override
+  String get invalidUsername => 'Username must be at least 3 characters.';
+
+  @override
+  String get searchOrders => 'Search order number or customer';
+
+  @override
+  String get dueFrom => 'Due from';
+
+  @override
+  String get dueTo => 'Due to';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get editOrder => 'Edit order';
+
+  @override
+  String get orderStatus => 'Order status';
+
+  @override
+  String get orderHistoryLocked =>
+      'This order has production history. Order number, style and quantity are locked.';
+
+  @override
+  String closeOrderConfirm(Object orderNo) {
+    return 'Close $orderNo? New assignments and submissions will be blocked. Existing records will be preserved.';
+  }
+
+  @override
+  String reopenOrderConfirm(Object orderNo) {
+    return 'Reopen $orderNo?';
+  }
+
+  @override
+  String get productionProgress => 'Production progress';
+
+  @override
+  String get assignedPieces => 'Assigned pieces';
+
+  @override
+  String get submittedPieces => 'Submitted pieces';
+
+  @override
+  String get operationProgress => 'Operation-wise progress';
+
+  @override
+  String get workerProgress => 'Worker-wise progress';
+
+  @override
+  String get assignedOperations => 'Assigned operations';
+
+  @override
+  String get sharedOperations => 'Shared operations';
+
+  @override
+  String get currentRate => 'Current rate';
+
+  @override
+  String get rateSnapshotHint =>
+      'This rate is stored with the assignment. Later rate changes will not alter it.';
+
+  @override
+  String get deactivateAssignment => 'Deactivate assignment';
+
+  @override
+  String get activateAssignment => 'Activate assignment';
+
+  @override
+  String get deactivateAssignmentConfirm =>
+      'Deactivate this assignment? Past submissions and earnings will be preserved.';
+
+  @override
+  String get allOperationsAssigned =>
+      'All operations are already assigned to this worker.';
+
+  @override
+  String get quantityExceeded =>
+      'Quantity cannot exceed the order quantity for this operation.';
+
+  @override
+  String get invalidOrderNumber => 'Enter a valid order number';
+
+  @override
+  String get duplicateOrder => 'Order number already exists.';
+
+  @override
+  String get orderHistoryError =>
+      'Orders with production history cannot change order number, style or quantity.';
+
+  @override
+  String get orderClosedAssign =>
+      'This order is closed. Reopen it before assigning work.';
+
+  @override
+  String get assignmentInactive => 'This assignment is inactive.';
 }

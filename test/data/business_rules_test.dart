@@ -92,7 +92,6 @@ void main() {
       workerId: worker.id,
       styleOperationId: styleOpId,
       operationId: op.id,
-      rateSnapshot: 10.0,
     );
     final assignments = await orders.listAssignments(order.id);
     assignmentId = assignments.first['id'] as String;

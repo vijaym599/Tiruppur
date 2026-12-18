@@ -1483,6 +1483,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this operation from the style?'**
   String get removeOperationMappingConfirm;
+
+  /// No description provided for @allWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'All weeks'**
+  String get allWeeks;
+
+  /// No description provided for @allWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'All workers'**
+  String get allWorkers;
+
+  /// No description provided for @allStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'All styles'**
+  String get allStyles;
+
+  /// No description provided for @allOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'All operations'**
+  String get allOperations;
+
+  /// No description provided for @weekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Week: {value}'**
+  String weekLabel(Object value);
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @searchWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, phone or skill'**
+  String get searchWorkers;
+
+  /// No description provided for @searchOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Search operation name'**
+  String get searchOperations;
+
+  /// No description provided for @searchStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Search style'**
+  String get searchStyles;
+
+  /// No description provided for @noMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching records'**
+  String get noMatches;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @duplicateWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker with this name already exists.'**
+  String get duplicateWorker;
+
+  /// No description provided for @invalidWorkerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid worker name'**
+  String get invalidWorkerName;
+
+  /// No description provided for @invalidPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get invalidPhone;
+
+  /// No description provided for @duplicateOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'An operation with this name already exists.'**
+  String get duplicateOperation;
+
+  /// No description provided for @invalidOperationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid operation name'**
+  String get invalidOperationName;
+
+  /// No description provided for @operationExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. shoulder joining, neck rib attachment, armhole stitching, bottom hemming, side stitching'**
+  String get operationExamples;
+
+  /// No description provided for @operationInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This operation is used by existing production records and cannot be changed or deleted.'**
+  String get operationInUse;
+
+  /// No description provided for @mappingInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This rate is linked to existing assignments and cannot be removed.'**
+  String get mappingInUse;
+
+  /// No description provided for @deactivateWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate worker'**
+  String get deactivateWorker;
+
+  /// No description provided for @activateWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate worker'**
+  String get activateWorker;
+
+  /// No description provided for @deactivateOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate operation'**
+  String get deactivateOperation;
+
+  /// No description provided for @activateOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate operation'**
+  String get activateOperation;
+
+  /// No description provided for @deactivateWorkerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate {name}? Past production, earnings and payments will be preserved.'**
+  String deactivateWorkerConfirm(Object name);
+
+  /// No description provided for @deactivateOperationConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate {name}? Existing assignments and rates will be preserved.'**
+  String deactivateOperationConfirm(Object name);
+
+  /// No description provided for @editRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rate'**
+  String get editRate;
+
+  /// No description provided for @invalidUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username must be at least 3 characters.'**
+  String get invalidUsername;
+
+  /// No description provided for @searchOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Search order number or customer'**
+  String get searchOrders;
+
+  /// No description provided for @dueFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Due from'**
+  String get dueFrom;
+
+  /// No description provided for @dueTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Due to'**
+  String get dueTo;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @editOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order'**
+  String get editOrder;
+
+  /// No description provided for @orderStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Order status'**
+  String get orderStatus;
+
+  /// No description provided for @orderHistoryLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This order has production history. Order number, style and quantity are locked.'**
+  String get orderHistoryLocked;
+
+  /// No description provided for @closeOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {orderNo}? New assignments and submissions will be blocked. Existing records will be preserved.'**
+  String closeOrderConfirm(Object orderNo);
+
+  /// No description provided for @reopenOrderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen {orderNo}?'**
+  String reopenOrderConfirm(Object orderNo);
+
+  /// No description provided for @productionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Production progress'**
+  String get productionProgress;
+
+  /// No description provided for @assignedPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned pieces'**
+  String get assignedPieces;
+
+  /// No description provided for @submittedPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted pieces'**
+  String get submittedPieces;
+
+  /// No description provided for @operationProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation-wise progress'**
+  String get operationProgress;
+
+  /// No description provided for @workerProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker-wise progress'**
+  String get workerProgress;
+
+  /// No description provided for @assignedOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned operations'**
+  String get assignedOperations;
+
+  /// No description provided for @sharedOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared operations'**
+  String get sharedOperations;
+
+  /// No description provided for @currentRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Current rate'**
+  String get currentRate;
+
+  /// No description provided for @rateSnapshotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This rate is stored with the assignment. Later rate changes will not alter it.'**
+  String get rateSnapshotHint;
+
+  /// No description provided for @deactivateAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate assignment'**
+  String get deactivateAssignment;
+
+  /// No description provided for @activateAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate assignment'**
+  String get activateAssignment;
+
+  /// No description provided for @deactivateAssignmentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate this assignment? Past submissions and earnings will be preserved.'**
+  String get deactivateAssignmentConfirm;
+
+  /// No description provided for @allOperationsAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'All operations are already assigned to this worker.'**
+  String get allOperationsAssigned;
+
+  /// No description provided for @quantityExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity cannot exceed the order quantity for this operation.'**
+  String get quantityExceeded;
+
+  /// No description provided for @invalidOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid order number'**
+  String get invalidOrderNumber;
+
+  /// No description provided for @duplicateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order number already exists.'**
+  String get duplicateOrder;
+
+  /// No description provided for @orderHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders with production history cannot change order number, style or quantity.'**
+  String get orderHistoryError;
+
+  /// No description provided for @orderClosedAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is closed. Reopen it before assigning work.'**
+  String get orderClosedAssign;
+
+  /// No description provided for @assignmentInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This assignment is inactive.'**
+  String get assignmentInactive;
 }
 
 class _AppLocalizationsDelegate

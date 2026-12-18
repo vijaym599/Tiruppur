@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
@@ -17,14 +17,35 @@ class StylesScreen extends StatefulWidget {
 
 class _StylesScreenState extends State<StylesScreen> {
   final _repo = MasterRepository();
+  final _search = TextEditingController();
+  String _statusFilter = '';
   late Future<List<GarmentStyle>> _future;
+
   @override
   void initState() {
     super.initState();
     _future = _repo.listStyles();
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   void _reload() => setState(() => _future = _repo.listStyles());
+
+  List<GarmentStyle> _visibleStyles(List<GarmentStyle> items) {
+    final query = _search.text.trim().toLowerCase();
+    return items.where((s) {
+      if (_statusFilter == 'active' && !s.isActive) return false;
+      if (_statusFilter == 'inactive' && s.isActive) return false;
+      if (query.isEmpty) return true;
+      return s.name.toLowerCase().contains(query) ||
+          s.code.toLowerCase().contains(query) ||
+          (s.description ?? '').toLowerCase().contains(query);
+    }).toList();
+  }
 
   Future<void> _addOrEdit([GarmentStyle? style]) async {
     final saved = await showModalBottomSheet<bool>(
@@ -47,68 +68,112 @@ class _StylesScreenState extends State<StylesScreen> {
               child: const Icon(Icons.add),
             )
           : null,
-      body: FutureBuilder<List<GarmentStyle>>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return const LoadingView();
-          }
-          if (snap.hasError) {
-            return ErrorState(
-              message: l10n.errorPrefix('${snap.error}'),
-              retryLabel: l10n.retry,
-              onRetry: _reload,
-            );
-          }
-          final items = snap.data ?? [];
-          if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.checkroom_outlined,
-              title: l10n.noStyles,
-              message: l10n.noStylesHint,
-              actionLabel: isManager ? l10n.addStyle : null,
-              onAction: isManager ? () => _addOrEdit() : null,
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) {
-              final s = items[i];
-              return AppCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  title: Text('${s.code} • ${s.name}'),
-                  subtitle: Text(
-                    s.description?.isNotEmpty == true
-                        ? s.description!
-                        : (s.isActive ? l10n.active : l10n.inactive),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _search,
+                    decoration: InputDecoration(
+                      labelText: l10n.searchStyles,
+                      prefixIcon: const Icon(Icons.search),
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      StatusChip(
-                        label: s.isActive ? l10n.active : l10n.inactive,
-                        color: s.isActive ? Colors.green : Colors.grey,
-                      ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => StyleDetailScreen(styleId: s.id),
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<String>(
+                  value: _statusFilter,
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(l10n.all)),
+                    DropdownMenuItem(value: 'active', child: Text(l10n.active)),
+                    DropdownMenuItem(
+                      value: 'inactive',
+                      child: Text(l10n.inactive),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => _statusFilter = v ?? ''),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<GarmentStyle>>(
+              future: _future,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const LoadingView();
+                }
+                if (snap.hasError) {
+                  return ErrorState(
+                    message: l10n.errorPrefix('${snap.error}'),
+                    retryLabel: l10n.retry,
+                    onRetry: _reload,
+                  );
+                }
+                final all = snap.data ?? [];
+                final items = _visibleStyles(all);
+                if (items.isEmpty) {
+                  if (all.isEmpty) {
+                    return EmptyState(
+                      icon: Icons.checkroom_outlined,
+                      title: l10n.noStyles,
+                      message: l10n.noStylesHint,
+                      actionLabel: isManager ? l10n.addStyle : null,
+                      onAction: isManager ? () => _addOrEdit() : null,
+                    );
+                  }
+                  return EmptyState(
+                    icon: Icons.search_off,
+                    title: l10n.noMatches,
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final s = items[i];
+                    return AppCard(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        title: Text('${s.code} • ${s.name}'),
+                        subtitle: Text(
+                          s.description?.isNotEmpty == true
+                              ? s.description!
+                              : (s.isActive ? l10n.active : l10n.inactive),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            StatusChip(
+                              label: s.isActive ? l10n.active : l10n.inactive,
+                              color: s.isActive ? Colors.green : Colors.grey,
+                            ),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => StyleDetailScreen(styleId: s.id),
+                            ),
+                          );
+                          if (mounted) _reload();
+                        },
                       ),
                     );
-                    _reload();
                   },
-                ),
-              );
-            },
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -167,13 +232,7 @@ class _StyleFormState extends State<_StyleForm> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n.couldNotSave(
-                friendlyError(e).message,
-              ),
-            ),
-          ),
+          SnackBar(content: Text(l10n.couldNotSave(friendlyError(e).message))),
         );
       }
     } finally {
@@ -249,9 +308,11 @@ class StyleDetailScreen extends StatefulWidget {
 
 class _StyleDetailScreenState extends State<StyleDetailScreen> {
   final _repo = MasterRepository();
+  final _rateSearch = TextEditingController();
   GarmentStyle? _style;
   List<Map<String, Object?>> _ops = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -259,17 +320,46 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _rateSearch.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
-    final styles = await _repo.listStyles();
-    final style = styles.where((s) => s.id == widget.styleId).firstOrNull;
-    final ops = await _repo.listStyleOperations(widget.styleId);
-    if (!mounted) return;
     setState(() {
-      _style = style;
-      _ops = ops;
-      _loading = false;
+      _loading = true;
+      _error = null;
     });
+    try {
+      final styles = await _repo.listStyles();
+      final style = styles.where((s) => s.id == widget.styleId).firstOrNull;
+      final ops = await _repo.listStyleOperations(widget.styleId);
+      if (!mounted) return;
+      setState(() {
+        _style = style;
+        _ops = ops;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  List<Map<String, Object?>> _visibleOps() {
+    final query = _rateSearch.text.trim().toLowerCase();
+    if (query.isEmpty) return _ops;
+    return _ops
+        .where(
+          (r) => (r['operation_name'] as String? ?? '').toLowerCase().contains(
+            query,
+          ),
+        )
+        .toList();
   }
 
   Future<void> _addOperation() async {
@@ -333,16 +423,103 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
         ),
       ),
     );
-    if (ok == true && selected != null) {
-      final rate =
-          double.tryParse(rateCtrl.text.trim()) ?? selected!.defaultRate;
+    try {
+      if (ok != true || selected == null) return;
+      final rate = double.tryParse(rateCtrl.text.trim());
+      if (rate == null || !rate.isFinite || rate < 0) {
+        if (mounted) {
+          messenger.showSnackBar(SnackBar(content: Text(l10n.enterValidRate)));
+        }
+        return;
+      }
       await _repo.upsertStyleOperation(
         actor: actor,
         styleId: widget.styleId,
         operationId: selected!.id,
         rate: rate,
       );
-      _load();
+      if (mounted) _load();
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(friendlyError(e).message)),
+        );
+      }
+    } finally {
+      rateCtrl.dispose();
+    }
+  }
+
+  Future<void> _editRate(Map<String, Object?> row) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
+    final rateCtrl = TextEditingController(
+      text: (row['rate'] as num).toStringAsFixed(2),
+    );
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.editRate),
+          content: TextField(
+            controller: rateCtrl,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: l10n.ratePerPiece),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      final rate = double.tryParse(rateCtrl.text.trim());
+      if (rate == null || !rate.isFinite || rate < 0) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.enterValidRate)));
+        return;
+      }
+      await _repo.upsertStyleOperation(
+        actor: actor,
+        styleId: widget.styleId,
+        operationId: row['operation_id'] as String,
+        rate: rate,
+      );
+      if (mounted) _load();
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(friendlyError(e).message)),
+        );
+      }
+    } finally {
+      rateCtrl.dispose();
+    }
+  }
+
+  Future<void> _deleteMapping(Map<String, Object?> row) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final actor = context.read<AppState>().currentUser;
+    try {
+      await _repo.deleteStyleOperation(actor: actor, row['id'] as String);
+      if (mounted) _load();
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.saved)));
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(friendlyError(e).message)),
+        );
+      }
     }
   }
 
@@ -378,6 +555,12 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
           : null,
       body: _loading
           ? const LoadingView()
+          : _error != null
+          ? ErrorState(
+              message: l10n.errorPrefix(_error!),
+              retryLabel: l10n.retry,
+              onRetry: _load,
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -408,6 +591,16 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                     ),
                   ),
                 const SizedBox(height: 16),
+                TextField(
+                  controller: _rateSearch,
+                  decoration: InputDecoration(
+                    labelText: l10n.searchOperations,
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 16),
                 SectionTitle(title: l10n.operationsAndRates),
                 if (_ops.isEmpty)
                   EmptyState(
@@ -415,8 +608,10 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                     title: l10n.noOperationsMapped,
                     message: l10n.noOperationsMappedHint,
                   )
+                else if (_visibleOps().isEmpty)
+                  EmptyState(icon: Icons.search_off, title: l10n.noMatches)
                 else
-                  ..._ops.map(
+                  ..._visibleOps().map(
                     (r) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: AppCard(
@@ -430,29 +625,33 @@ class _StyleDetailScreenState extends State<StyleDetailScreen> {
                             '${l10n.ratePerPiece}: ${AppUtils.formatCurrency((r['rate'] as num).toDouble())} ${l10n.perPiece}',
                           ),
                           trailing: isManager
-                              ? IconButton(
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () {
-                                    final actor =
-                                        context.read<AppState>().currentUser;
-                                    showDialog<bool>(
-                                      context: context,
-                                      builder: (_) => ConfirmDialog(
-                                        title:
-                                            l10n.removeOperationMappingConfirm,
-                                        message: r['operation_name'] as String,
-                                        cancelLabel: l10n.cancel,
-                                        confirmLabel: l10n.delete,
-                                        onConfirm: () async {
-                                          await _repo.deleteStyleOperation(
-                                            actor: actor,
-                                            r['id'] as String,
-                                          );
-                                          if (mounted) _load();
-                                        },
-                                      ),
-                                    );
-                                  },
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: l10n.editRate,
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () => _editRate(r),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.delete,
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: () {
+                                        showDialog<bool>(
+                                          context: context,
+                                          builder: (_) => ConfirmDialog(
+                                            title: l10n
+                                                .removeOperationMappingConfirm,
+                                            message:
+                                                r['operation_name'] as String,
+                                            cancelLabel: l10n.cancel,
+                                            confirmLabel: l10n.delete,
+                                            onConfirm: () => _deleteMapping(r),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 )
                               : null,
                         ),

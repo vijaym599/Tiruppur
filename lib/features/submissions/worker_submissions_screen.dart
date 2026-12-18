@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
@@ -136,9 +136,7 @@ class _WorkerSubmissionsScreenState extends State<WorkerSubmissionsScreen> {
     if (ok == true) {
       _reload();
       if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.submissionSent)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.submissionSent)));
       }
     }
   }

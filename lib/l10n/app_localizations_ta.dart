@@ -776,4 +776,190 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get removeOperationMappingConfirm =>
       'இந்த பணியை ஸ்டைலிலிருந்து நீக்கவா?';
+
+  @override
+  String get allWeeks => 'அனைத்து வாரங்கள்';
+
+  @override
+  String get allWorkers => 'அனைத்து தொழிலாளர்கள்';
+
+  @override
+  String get allStyles => 'அனைத்து ஸ்டைல்கள்';
+
+  @override
+  String get allOperations => 'அனைத்து பணிகள்';
+
+  @override
+  String weekLabel(Object value) {
+    return 'வாரம்: $value';
+  }
+
+  @override
+  String get search => 'தேடு';
+
+  @override
+  String get searchWorkers => 'பெயர், தொலைபேசி அல்லது திறனைத் தேடு';
+
+  @override
+  String get searchOperations => 'பணி பெயரைத் தேடு';
+
+  @override
+  String get searchStyles => 'ஸ்டைலைத் தேடு';
+
+  @override
+  String get noMatches => 'பொருந்தும் பதிவுகள் இல்லை';
+
+  @override
+  String get all => 'அனைத்தும்';
+
+  @override
+  String get duplicateWorker => 'இந்த பெயருடன் தொழிலாளர் ஏற்கனவே உள்ளார்.';
+
+  @override
+  String get invalidWorkerName => 'சரியான தொழிலாளர் பெயரை உள்ளிடவும்';
+
+  @override
+  String get invalidPhone => 'சரியான தொலைபேசி எண்ணை உள்ளிடவும்';
+
+  @override
+  String get duplicateOperation => 'இந்த பெயருடன் பணி ஏற்கனவே உள்ளது.';
+
+  @override
+  String get invalidOperationName => 'சரியான பணி பெயரை உள்ளிடவும்';
+
+  @override
+  String get operationExamples =>
+      'உதா: தோள்பட்டை இணைப்பு, கழுத்து ரிப் இணைப்பு, கைக்குழி தையல், அடிப்புற ஹெம்மிங், பக்க தையல்';
+
+  @override
+  String get operationInUse =>
+      'இந்த பணி ஏற்கனவே உள்ள உற்பத்தி பதிவுகளில் பயன்படுத்தப்பட்டுள்ளதால் மாற்றவும் நீக்கவும் முடியாது.';
+
+  @override
+  String get mappingInUse =>
+      'இந்த விலை ஏற்கனவே உள்ள ஒதுக்கீடுகளுடன் இணைக்கப்பட்டுள்ளதால் நீக்க முடியாது.';
+
+  @override
+  String get deactivateWorker => 'தொழிலாளரை செயலற்றதாக்கு';
+
+  @override
+  String get activateWorker => 'தொழிலாளரை செயல்படுத்து';
+
+  @override
+  String get deactivateOperation => 'பணியை செயலற்றதாக்கு';
+
+  @override
+  String get activateOperation => 'பணியை செயல்படுத்து';
+
+  @override
+  String deactivateWorkerConfirm(Object name) {
+    return '$nameயை செயலற்றதாக்கவா? கடந்த உற்பத்தி, வருமானம் மற்றும் கொடுப்பனவுகள் பாதுகாப்பாக இருக்கும்.';
+  }
+
+  @override
+  String deactivateOperationConfirm(Object name) {
+    return '$nameயை செயலற்றதாக்கவா? ஏற்கனவே உள்ள ஒதுக்கீடுகளும் விலைகளும் பாதுகாப்பாக இருக்கும்.';
+  }
+
+  @override
+  String get editRate => 'விலையைத் திருத்து';
+
+  @override
+  String get invalidUsername =>
+      'பயனர் பெயர் குறைந்தது 3 எழுத்துகளாக இருக்க வேண்டும்.';
+
+  @override
+  String get searchOrders => 'ஆர்டர் எண் அல்லது வாடிக்கையாளரைத் தேடு';
+
+  @override
+  String get dueFrom => 'தேதி முதல்';
+
+  @override
+  String get dueTo => 'தேதி வரை';
+
+  @override
+  String get clearFilters => 'வடிகட்டிகளை அழி';
+
+  @override
+  String get editOrder => 'ஆர்டரைத் திருத்து';
+
+  @override
+  String get orderStatus => 'ஆர்டர் நிலை';
+
+  @override
+  String get orderHistoryLocked =>
+      'இந்த ஆர்டரில் உற்பத்தி பதிவுகள் உள்ளன. ஆர்டர் எண், ஸ்டைல் மற்றும் அளவு மாற்ற முடியாது.';
+
+  @override
+  String closeOrderConfirm(Object orderNo) {
+    return '$orderNoயை மூடவா? புதிய ஒதுக்கீடுகளும் உற்பத்தி பதிவுகளும் தடுக்கப்படும். பழைய பதிவுகள் பாதுகாப்பாக இருக்கும்.';
+  }
+
+  @override
+  String reopenOrderConfirm(Object orderNo) {
+    return '$orderNoயை மீண்டும் திறக்கவா?';
+  }
+
+  @override
+  String get productionProgress => 'உற்பத்தி முன்னேற்றம்';
+
+  @override
+  String get assignedPieces => 'ஒதுக்கப்பட்ட துண்டுகள்';
+
+  @override
+  String get submittedPieces => 'சமர்ப்பித்த துண்டுகள்';
+
+  @override
+  String get operationProgress => 'பணி வாரியான முன்னேற்றம்';
+
+  @override
+  String get workerProgress => 'தொழிலாளர் வாரியான முன்னேற்றம்';
+
+  @override
+  String get assignedOperations => 'ஒதுக்கப்பட்ட பணிகள்';
+
+  @override
+  String get sharedOperations => 'பகிரப்பட்ட பணிகள்';
+
+  @override
+  String get currentRate => 'தற்போதைய விலை';
+
+  @override
+  String get rateSnapshotHint =>
+      'இந்த விலை ஒதுக்கீட்டுடன் சேமிக்கப்படும். பிறகு விலை மாற்றினால் இது மாறாது.';
+
+  @override
+  String get deactivateAssignment => 'ஒதுக்கீட்டை செயலற்றதாக்கு';
+
+  @override
+  String get activateAssignment => 'ஒதுக்கீட்டை செயல்படுத்து';
+
+  @override
+  String get deactivateAssignmentConfirm =>
+      'இந்த ஒதுக்கீட்டை செயலற்றதாக்கவா? கடந்த உற்பத்தி மற்றும் வருமானம் பாதுகாப்பாக இருக்கும்.';
+
+  @override
+  String get allOperationsAssigned =>
+      'அனைத்து பணிகளும் இந்த தொழிலாளருக்கு ஏற்கனவே ஒதுக்கப்பட்டுள்ளன.';
+
+  @override
+  String get quantityExceeded =>
+      'இந்த பணிக்கு ஆர்டர் அளவை விட அதிகமாக உள்ளிட முடியாது.';
+
+  @override
+  String get invalidOrderNumber => 'சரியான ஆர்டர் எண்ணை உள்ளிடவும்';
+
+  @override
+  String get duplicateOrder => 'இந்த ஆர்டர் எண் ஏற்கனவே உள்ளது.';
+
+  @override
+  String get orderHistoryError =>
+      'உற்பத்தி பதிவுகள் உள்ள ஆர்டரில் ஆர்டர் எண், ஸ்டைல் அல்லது அளவை மாற்ற முடியாது.';
+
+  @override
+  String get orderClosedAssign =>
+      'இந்த ஆர்டர் மூடப்பட்டுள்ளது. பணி ஒதுக்க மீண்டும் திறக்கவும்.';
+
+  @override
+  String get assignmentInactive => 'இந்த ஒதுக்கீடு செயலற்றது.';
 }

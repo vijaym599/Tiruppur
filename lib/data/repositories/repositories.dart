@@ -174,6 +174,21 @@ class AuthRepository {
     );
   }
 
+  /// Manager-only pre-check so a duplicate username never leaves a worker
+  /// record without its intended login.
+  Future<bool> usernameExists(String username, {AppUser? actor}) async {
+    Authz.requireManager(actor);
+    final db = await _db.database;
+    final rows = await db.query(
+      'users',
+      columns: ['id'],
+      where: 'LOWER(username) = ?',
+      whereArgs: [username.trim().toLowerCase()],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
   /// Manager-only admin listing. Never exposes password hashes or salts.
   Future<List<Map<String, Object?>>> listWorkerLogins({
     required AppUser? actor,
@@ -197,6 +212,13 @@ class AuthRepository {
     AppUser? actor,
   }) async {
     Authz.requireManager(actor);
+    final cleanUsername = username.trim().toLowerCase();
+    if (cleanUsername.length < 3) {
+      throw const AppException(
+        'Username must be at least 3 characters.',
+        code: 'invalid_username',
+      );
+    }
     final validation = validateNewPassword(password);
     if (validation != null) {
       throw AppException(validation, code: 'weak_password');
@@ -206,7 +228,7 @@ class AuthRepository {
     final user = AppUser(
       id: _uuid.v4(),
       name: name.trim(),
-      username: username.trim().toLowerCase(),
+      username: cleanUsername,
       passwordHash: PasswordHasher.hash(password, salt),
       salt: salt,
       role: UserRole.worker,
@@ -227,20 +249,76 @@ class AuthRepository {
       setWorkerLoginActive(workerId, actor: actor, isActive: false);
 }
 
+const _maxMasterNameLength = 80;
+
+String _requiredName(String value, String message) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty || trimmed.length > _maxMasterNameLength) {
+    throw AppException(message, code: 'invalid_name');
+  }
+  return trimmed;
+}
+
+double _validRate(double rate) {
+  if (!rate.isFinite || rate < 0) {
+    throw const AppException(
+      'Rate must be a non-negative number.',
+      code: 'invalid_rate',
+    );
+  }
+  return rate;
+}
+
+String? _optionalPhone(String? value) {
+  final trimmed = value?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  final digits = trimmed.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 7 || digits.length > 15) {
+    throw const AppException(
+      'Enter a valid phone number.',
+      code: 'invalid_phone',
+    );
+  }
+  return trimmed;
+}
+
 class MasterRepository {
   MasterRepository({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
   final AppDatabase _db;
   final _uuid = const Uuid();
 
   // Workers
-  Future<List<Worker>> listWorkers({bool includeInactive = true}) async {
+  /// Workers may only see their own record; managers see all workers.
+  Future<List<Worker>> listWorkers({
+    bool includeInactive = true,
+    AppUser? actor,
+  }) async {
     final db = await _db.database;
+    final clauses = <String>[];
+    final args = <Object?>[];
+    if (!includeInactive) clauses.add('is_active = 1');
+    if (actor?.role == UserRole.worker) {
+      final workerId = actor?.workerId;
+      if (workerId == null) return <Worker>[];
+      clauses.add('id = ?');
+      args.add(workerId);
+    }
+    final where = clauses.isEmpty ? null : clauses.join(' AND ');
     final rows = await db.query(
       'workers',
-      where: includeInactive ? null : 'is_active = 1',
+      where: where,
+      whereArgs: args.isEmpty ? null : args,
       orderBy: 'name COLLATE NOCASE',
     );
     return rows.map(Worker.fromMap).toList();
+  }
+
+  Future<Worker?> getWorker(String id, {AppUser? actor}) async {
+    final rows = await listWorkers(actor: actor);
+    for (final worker in rows) {
+      if (worker.id == id) return worker;
+    }
+    return null;
   }
 
   Future<Worker> saveWorker({
@@ -255,13 +333,26 @@ class MasterRepository {
     final db = await _db.database;
     final worker = Worker(
       id: id ?? _uuid.v4(),
-      name: name.trim(),
-      phone: phone?.trim().isEmpty == true ? null : phone?.trim(),
+      name: _requiredName(name, 'Enter a valid worker name.'),
+      phone: _optionalPhone(phone),
       skill: skill?.trim().isEmpty == true ? null : skill?.trim(),
       isActive: isActive,
       createdAt: AppUtils.nowIso(),
     );
     try {
+      final duplicate = await db.query(
+        'workers',
+        columns: ['id'],
+        where: 'LOWER(name) = ? AND id <> ?',
+        whereArgs: [worker.name.toLowerCase(), worker.id],
+        limit: 1,
+      );
+      if (duplicate.isNotEmpty) {
+        throw const AppException(
+          'A worker with this name already exists.',
+          code: 'duplicate_worker',
+        );
+      }
       if (id == null) {
         await db.insert('workers', worker.toMap());
       } else {
@@ -271,9 +362,10 @@ class MasterRepository {
           whereArgs: [id],
           limit: 1,
         );
-        final createdAt = existing.isNotEmpty
-            ? existing.first['created_at'] as String
-            : worker.createdAt;
+        if (existing.isEmpty) {
+          throw const AppException('Worker not found.', code: 'not_found');
+        }
+        final createdAt = existing.first['created_at'] as String;
         await db.update(
           'workers',
           {...worker.toMap(), 'created_at': createdAt},
@@ -290,6 +382,39 @@ class MasterRepository {
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not save worker.');
     }
+  }
+
+  /// Deactivation only flips the flag; production, earnings and payments remain.
+  Future<Worker> setWorkerActive(
+    String id, {
+    required AppUser? actor,
+    required bool isActive,
+  }) async {
+    Authz.requireManager(actor);
+    final db = await _db.database;
+    final existing = await db.query(
+      'workers',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (existing.isEmpty) {
+      throw const AppException('Worker not found.', code: 'not_found');
+    }
+    await db.update(
+      'workers',
+      {'is_active': isActive ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return Worker.fromMap(
+      (await db.query(
+        'workers',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      )).first,
+    );
   }
 
   // Styles
@@ -376,12 +501,25 @@ class MasterRepository {
     final db = await _db.database;
     final row = Operation(
       id: id ?? _uuid.v4(),
-      name: name.trim(),
-      defaultRate: defaultRate,
+      name: _requiredName(name, 'Enter a valid operation name.'),
+      defaultRate: _validRate(defaultRate),
       isActive: isActive,
       createdAt: AppUtils.nowIso(),
     );
     try {
+      final duplicate = await db.query(
+        'operations',
+        columns: ['id'],
+        where: 'LOWER(name) = ? AND id <> ?',
+        whereArgs: [row.name.toLowerCase(), row.id],
+        limit: 1,
+      );
+      if (duplicate.isNotEmpty) {
+        throw const AppException(
+          'An operation with this name already exists.',
+          code: 'duplicate_operation',
+        );
+      }
       if (id == null) {
         await db.insert('operations', row.toMap());
       } else {
@@ -391,9 +529,28 @@ class MasterRepository {
           whereArgs: [id],
           limit: 1,
         );
-        final createdAt = existing.isNotEmpty
-            ? existing.first['created_at'] as String
-            : row.createdAt;
+        if (existing.isEmpty) {
+          throw const AppException('Operation not found.', code: 'not_found');
+        }
+        // Historical rows store operation names as joined labels, so keep the
+        // name stable once the operation has been used in production.
+        if (existing.first['name'] != row.name) {
+          final refs = await db.rawQuery(
+            '''
+            SELECT
+              (SELECT COUNT(*) FROM order_assignments WHERE operation_id = ?) +
+              (SELECT COUNT(*) FROM production_submissions WHERE operation_id = ?) AS refs
+            ''',
+            [id, id],
+          );
+          if (((refs.first['refs'] as num?) ?? 0) > 0) {
+            throw const AppException(
+              'Cannot rename an operation used by existing production records.',
+              code: 'operation_in_use',
+            );
+          }
+        }
+        final createdAt = existing.first['created_at'] as String;
         await db.update(
           'operations',
           {...row.toMap(), 'created_at': createdAt},
@@ -410,6 +567,28 @@ class MasterRepository {
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not save operation.');
     }
+  }
+
+  /// Guarded delete: referenced operations are never removed.
+  Future<void> deleteOperation(String id, {AppUser? actor}) async {
+    Authz.requireManager(actor);
+    final db = await _db.database;
+    final refs = await db.rawQuery(
+      '''
+      SELECT
+        (SELECT COUNT(*) FROM style_operations WHERE operation_id = ?) +
+        (SELECT COUNT(*) FROM order_assignments WHERE operation_id = ?) +
+        (SELECT COUNT(*) FROM production_submissions WHERE operation_id = ?) AS refs
+      ''',
+      [id, id, id],
+    );
+    if (((refs.first['refs'] as num?) ?? 0) > 0) {
+      throw const AppException(
+        'This operation is used by existing records and cannot be deleted.',
+        code: 'operation_in_use',
+      );
+    }
+    await db.delete('operations', where: 'id = ?', whereArgs: [id]);
   }
 
   // Style operations (rate per style-operation)
@@ -435,7 +614,28 @@ class MasterRepository {
     String? id,
   }) async {
     Authz.requireManager(actor);
+    final cleanRate = _validRate(rate);
     final db = await _db.database;
+    final style = await db.query(
+      'styles',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [styleId],
+      limit: 1,
+    );
+    if (style.isEmpty) {
+      throw const AppException('Style not found.', code: 'not_found');
+    }
+    final operation = await db.query(
+      'operations',
+      columns: ['id'],
+      where: 'id = ?',
+      whereArgs: [operationId],
+      limit: 1,
+    );
+    if (operation.isEmpty) {
+      throw const AppException('Operation not found.', code: 'not_found');
+    }
     final existing = await db.query(
       'style_operations',
       where: 'style_id = ? AND operation_id = ?',
@@ -448,12 +648,13 @@ class MasterRepository {
           'id': id ?? _uuid.v4(),
           'style_id': styleId,
           'operation_id': operationId,
-          'rate': rate,
+          'rate': cleanRate,
         });
       } else {
+        // Only the master rate changes here; assignment snapshots are immutable.
         await db.update(
           'style_operations',
-          {'rate': rate},
+          {'rate': cleanRate},
           where: 'id = ?',
           whereArgs: [existing.first['id']],
         );
@@ -466,6 +667,20 @@ class MasterRepository {
   Future<void> deleteStyleOperation(String id, {AppUser? actor}) async {
     Authz.requireManager(actor);
     final db = await _db.database;
+    final refs =
+        Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM order_assignments WHERE style_operation_id = ?',
+            [id],
+          ),
+        ) ??
+        0;
+    if (refs > 0) {
+      throw const AppException(
+        'This rate is linked to existing assignments and cannot be removed.',
+        code: 'mapping_in_use',
+      );
+    }
     try {
       await db.delete('style_operations', where: 'id = ?', whereArgs: [id]);
     } catch (e) {

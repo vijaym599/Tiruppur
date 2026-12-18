@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
@@ -73,9 +73,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final status = record['status'] as String;
     if (!mounted) return;
     if (status == 'paid') {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.alreadyPaidWeek)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.alreadyPaidWeek)));
       _reload();
       return;
     }
@@ -106,15 +104,15 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     try {
       await _repo.markPaid(recordId, actor: actor);
       if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.paymentMarkedPaid)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l10n.paymentMarkedPaid)));
       }
       _reload();
     } catch (e) {
       if (mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text(l10n.couldNotMarkPaid(friendlyError(e).message))),
+          SnackBar(
+            content: Text(l10n.couldNotMarkPaid(friendlyError(e).message)),
+          ),
         );
       }
     }
@@ -150,15 +148,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(
             children: [
-              Text(
-                '${l10n.week}: $_weekKey',
-                style: t.textTheme.titleMedium,
-              ),
+              Text('${l10n.week}: $_weekKey', style: t.textTheme.titleMedium),
               const Spacer(),
-              TextButton(
-                onPressed: _pickWeek,
-                child: Text(l10n.changeWeek),
-              ),
+              TextButton(onPressed: _pickWeek, child: Text(l10n.changeWeek)),
             ],
           ),
         ),
@@ -239,7 +231,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                       amount,
                                     ),
                                     child: Text(
-                                      recorded ? l10n.markPaid : l10n.recordAndPay,
+                                      recorded
+                                          ? l10n.markPaid
+                                          : l10n.recordAndPay,
                                     ),
                                   ),
                           ),

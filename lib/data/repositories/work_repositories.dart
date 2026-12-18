@@ -1,27 +1,93 @@
-﻿import 'package:sqflite/sqflite.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/app_exception.dart';
 import '../../core/utils/app_utils.dart';
 import '../../core/utils/authz.dart';
 import '../../core/utils/error_mapper.dart';
 import '../database/app_database.dart';
 import '../models/models.dart';
 
+bool _isDateKey(String value) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+  try {
+    DateTime.parse(value);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
 class OrderRepository {
   OrderRepository({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
   final AppDatabase _db;
   final _uuid = const Uuid();
 
-  Future<List<Map<String, Object?>>> listOrders() async {
+  /// Lists orders with optional search/filters without changing stored data.
+  /// Progress columns are read-only aggregates; rejected submissions are not
+  /// counted as approved production.
+  Future<List<Map<String, Object?>>> listOrders({
+    String? search,
+    String? status,
+    String? styleId,
+    String? dueFrom,
+    String? dueTo,
+  }) async {
     final db = await _db.database;
+    final where = <String>[];
+    final args = <Object?>[];
+    final query = search?.trim().toLowerCase() ?? '';
+    if (query.isNotEmpty) {
+      where.add('''(o.order_no LIKE ? OR o.customer_name LIKE ?
+        OR s.name LIKE ? OR s.code LIKE ?)''');
+      args.addAll(List.filled(4, '%$query%'));
+    }
+    if (status != null && status.isNotEmpty) {
+      where.add('o.status = ?');
+      args.add(status);
+    }
+    if (styleId != null && styleId.isNotEmpty) {
+      where.add('o.style_id = ?');
+      args.add(styleId);
+    }
+    if (dueFrom != null && dueFrom.isNotEmpty) {
+      where.add('o.due_date IS NOT NULL AND o.due_date >= ?');
+      args.add(dueFrom);
+    }
+    if (dueTo != null && dueTo.isNotEmpty) {
+      where.add('o.due_date IS NOT NULL AND o.due_date <= ?');
+      args.add(dueTo);
+    }
+    final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
     return db.rawQuery('''
       SELECT o.*, s.name as style_name, s.code as style_code,
-        (SELECT COUNT(*) FROM order_assignments oa WHERE oa.order_id = o.id) as assignment_count
+        (SELECT COUNT(*) FROM order_assignments oa WHERE oa.order_id = o.id) as assignment_count,
+        (SELECT COALESCE(SUM(ps.quantity), 0) FROM production_submissions ps
+          WHERE ps.order_id = o.id AND ps.status IN ('pending','approved')) as submitted_pieces,
+        (SELECT COALESCE(SUM(ps.quantity), 0) FROM production_submissions ps
+          WHERE ps.order_id = o.id AND ps.status = 'pending') as pending_pieces,
+        (SELECT COALESCE(SUM(COALESCE(ps.approved_quantity, 0)), 0) FROM production_submissions ps
+          WHERE ps.order_id = o.id AND ps.status = 'approved') as approved_pieces
       FROM orders o
       JOIN styles s ON s.id = o.style_id
+      $whereSql
       ORDER BY o.created_at DESC
-    ''');
+    ''', args);
+  }
+
+  /// True when any submission exists. Orders with history must not change
+  /// identity/style/quantity because historical records reference them.
+  Future<bool> orderHasHistory(String orderId) async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'production_submissions',
+      columns: ['id'],
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
   }
 
   Future<Order?> getOrder(String id) async {
@@ -36,6 +102,8 @@ class OrderRepository {
     return Order.fromMap(rows.first);
   }
 
+  /// Creates or updates an order. Validation and the duplicate check run in a
+  /// transaction so history cannot be split across an inconsistent write.
   Future<Order> saveOrder({
     String? id,
     required String orderNo,
@@ -47,40 +115,168 @@ class OrderRepository {
     AppUser? actor,
   }) async {
     Authz.requireManager(actor);
+    final cleanNo = orderNo.trim();
+    final cleanCustomer = customerName.trim();
+    final cleanDue = (dueDate == null || dueDate.trim().isEmpty)
+        ? null
+        : dueDate.trim();
+    if (cleanNo.isEmpty || cleanNo.length > 40) {
+      throw const AppException(
+        'Enter an order number (maximum 40 characters).',
+        code: 'invalid_order_no',
+      );
+    }
+    if (cleanCustomer.isEmpty || cleanCustomer.length > 120) {
+      throw const AppException(
+        'Enter a customer name (maximum 120 characters).',
+        code: 'invalid_customer',
+      );
+    }
+    if (quantity <= 0) {
+      throw const AppException(
+        'Order quantity must be greater than zero.',
+        code: 'invalid_quantity',
+      );
+    }
+    if (status != AppConstants.statusOpen &&
+        status != AppConstants.statusClosed) {
+      throw const AppException('Invalid order status.', code: 'invalid_status');
+    }
+    if (cleanDue != null && !_isDateKey(cleanDue)) {
+      throw const AppException(
+        'Enter a valid due date.',
+        code: 'invalid_due_date',
+      );
+    }
+
     final db = await _db.database;
-    final order = Order(
-      id: id ?? _uuid.v4(),
-      orderNo: orderNo.trim(),
-      customerName: customerName.trim(),
-      styleId: styleId,
-      quantity: quantity,
-      status: status,
-      dueDate: (dueDate == null || dueDate.isEmpty) ? null : dueDate,
-      createdAt: AppUtils.nowIso(),
-    );
+    final orderId = id ?? _uuid.v4();
     try {
-      if (id == null) {
-        await db.insert('orders', order.toMap());
-      } else {
-        final existing = await db.query(
-          'orders',
+      await db.transaction((txn) async {
+        final style = await txn.query(
+          'styles',
+          columns: ['id', 'is_active'],
           where: 'id = ?',
-          whereArgs: [id],
+          whereArgs: [styleId],
           limit: 1,
         );
-        final createdAt = existing.isNotEmpty
-            ? existing.first['created_at'] as String
-            : order.createdAt;
-        await db.update(
+        if (style.isEmpty) {
+          throw const AppException('Style not found.', code: 'not_found');
+        }
+        if ((style.first['is_active'] as int) != 1 && id == null) {
+          throw const AppException(
+            'Select an active style.',
+            code: 'invalid_style',
+          );
+        }
+
+        final duplicate = await txn.query(
           'orders',
-          {...order.toMap(), 'created_at': createdAt},
-          where: 'id = ?',
-          whereArgs: [id],
+          columns: ['id'],
+          where: 'LOWER(order_no) = ? AND id <> ?',
+          whereArgs: [cleanNo.toLowerCase(), orderId],
+          limit: 1,
         );
-      }
-      return (await getOrder(order.id))!;
+        if (duplicate.isNotEmpty) {
+          throw const AppException(
+            'Order number already exists. Please use a different order number.',
+            code: 'duplicate_order',
+          );
+        }
+
+        final existing = await txn.query(
+          'orders',
+          where: 'id = ?',
+          whereArgs: [orderId],
+          limit: 1,
+        );
+        var createdAt = AppUtils.nowIso();
+        if (id != null) {
+          if (existing.isEmpty) {
+            throw const AppException('Order not found.', code: 'not_found');
+          }
+          createdAt = existing.first['created_at'] as String;
+          final historyCount =
+              Sqflite.firstIntValue(
+                await txn.rawQuery(
+                  'SELECT COUNT(*) FROM production_submissions WHERE order_id = ?',
+                  [orderId],
+                ),
+              ) ??
+              0;
+          final hasHistory = historyCount > 0;
+          if (hasHistory &&
+              (existing.first['order_no'] != cleanNo ||
+                  existing.first['style_id'] != styleId ||
+                  (existing.first['quantity'] as num).toInt() != quantity)) {
+            throw const AppException(
+              'Orders with production history cannot change order number, style or quantity.',
+              code: 'order_history_locked',
+            );
+          }
+        }
+
+        final order = Order(
+          id: orderId,
+          orderNo: cleanNo,
+          customerName: cleanCustomer,
+          styleId: styleId,
+          quantity: quantity,
+          status: status,
+          dueDate: cleanDue,
+          createdAt: createdAt,
+        );
+        if (id == null) {
+          await txn.insert('orders', order.toMap());
+        } else {
+          await txn.update(
+            'orders',
+            order.toMap(),
+            where: 'id = ?',
+            whereArgs: [orderId],
+          );
+        }
+      });
+      return (await getOrder(orderId))!;
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not save order.');
+    }
+  }
+
+  /// Only open/closed transitions are supported; closing is reversible and
+  /// never deletes assignments or submissions.
+  Future<void> setOrderStatus(
+    String orderId,
+    String status, {
+    AppUser? actor,
+  }) async {
+    Authz.requireManager(actor);
+    if (status != AppConstants.statusOpen &&
+        status != AppConstants.statusClosed) {
+      throw const AppException('Invalid order status.', code: 'invalid_status');
+    }
+    final db = await _db.database;
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'orders',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [orderId],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          throw const AppException('Order not found.', code: 'not_found');
+        }
+        await txn.update(
+          'orders',
+          {'status': status},
+          where: 'id = ?',
+          whereArgs: [orderId],
+        );
+      });
+    } catch (e) {
+      throw friendlyError(e, fallback: 'Could not change order status.');
     }
   }
 
@@ -119,66 +315,359 @@ class OrderRepository {
     );
   }
 
+  /// New assignments always snapshot the latest style-operation rate.
+  /// Callers cannot supply a stale rate: it is resolved from `style_operations`
+  /// at save time, so rate updates never rewrite old rows.
   Future<void> addAssignment({
     required String orderId,
     required String workerId,
     required String styleOperationId,
     required String operationId,
-    required double rateSnapshot,
     AppUser? actor,
   }) async {
     Authz.requireManager(actor);
     final db = await _db.database;
     try {
-      await db.insert('order_assignments', {
-        'id': _uuid.v4(),
-        'order_id': orderId,
-        'worker_id': workerId,
-        'style_operation_id': styleOperationId,
-        'operation_id': operationId,
-        'rate_snapshot': rateSnapshot,
-        'assigned_date': AppUtils.dateKey(DateTime.now()),
-        'status': 'active',
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      await db.transaction((txn) async {
+        final order = await txn.query(
+          'orders',
+          columns: ['id', 'style_id', 'status'],
+          where: 'id = ?',
+          whereArgs: [orderId],
+          limit: 1,
+        );
+        if (order.isEmpty) {
+          throw const AppException('Order not found.', code: 'not_found');
+        }
+        if (order.first['status'] == AppConstants.statusClosed) {
+          throw const AppException(
+            'This order is closed. Reopen it before assigning work.',
+            code: 'order_closed',
+          );
+        }
+        final style = await txn.query(
+          'styles',
+          columns: ['id', 'is_active'],
+          where: 'id = ?',
+          whereArgs: [order.first['style_id']],
+          limit: 1,
+        );
+        if (style.isEmpty || (style.first['is_active'] as int) != 1) {
+          throw const AppException(
+            'This order has an inactive style.',
+            code: 'invalid_assignment',
+          );
+        }
+
+        final styleOp = await txn.query(
+          'style_operations',
+          columns: ['style_id', 'operation_id', 'rate'],
+          where: 'id = ?',
+          whereArgs: [styleOperationId],
+          limit: 1,
+        );
+        if (styleOp.isEmpty) {
+          throw const AppException(
+            'Style operation rate not found.',
+            code: 'not_found',
+          );
+        }
+        if (styleOp.first['style_id'] != order.first['style_id'] ||
+            styleOp.first['operation_id'] != operationId) {
+          throw const AppException(
+            'This operation does not belong to the selected style.',
+            code: 'invalid_assignment',
+          );
+        }
+        final worker = await txn.query(
+          'workers',
+          columns: ['id'],
+          where: 'id = ? AND is_active = 1',
+          whereArgs: [workerId],
+          limit: 1,
+        );
+        if (worker.isEmpty) {
+          throw const AppException(
+            'Select an active worker.',
+            code: 'invalid_assignment',
+          );
+        }
+        final operation = await txn.query(
+          'operations',
+          columns: ['id'],
+          where: 'id = ? AND is_active = 1',
+          whereArgs: [operationId],
+          limit: 1,
+        );
+        if (operation.isEmpty) {
+          throw const AppException(
+            'Select an active operation.',
+            code: 'invalid_assignment',
+          );
+        }
+        final duplicate = await txn.query(
+          'order_assignments',
+          columns: ['id'],
+          where: 'order_id = ? AND worker_id = ? AND style_operation_id = ?',
+          whereArgs: [orderId, workerId, styleOperationId],
+          limit: 1,
+        );
+        if (duplicate.isNotEmpty) {
+          throw const AppException(
+            'This worker is already assigned to this operation in this order.',
+            code: 'duplicate_assignment',
+          );
+        }
+
+        final rate = (styleOp.first['rate'] as num).toDouble();
+        if (!rate.isFinite || rate < 0) {
+          throw const AppException(
+            'This style-operation rate is invalid.',
+            code: 'invalid_rate',
+          );
+        }
+        await txn.insert('order_assignments', {
+          'id': _uuid.v4(),
+          'order_id': orderId,
+          'worker_id': workerId,
+          'style_operation_id': styleOperationId,
+          'operation_id': operationId,
+          'rate_snapshot': rate,
+          'assigned_date': AppUtils.dateKey(DateTime.now()),
+          'status': AppConstants.statusActive,
+        });
+      });
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not assign worker.');
     }
   }
 
+  /// Removal is only allowed when no production was ever recorded. Historical
+  /// assignments with submissions must be deactivated instead.
   Future<void> removeAssignment(String id, {AppUser? actor}) async {
     Authz.requireManager(actor);
     final db = await _db.database;
-    final count =
-        Sqflite.firstIntValue(
-          await db.rawQuery(
-            'SELECT COUNT(*) FROM production_submissions WHERE assignment_id = ?',
-            [id],
-          ),
-        ) ??
-        0;
-    if (count > 0) {
-      throw friendlyError(
-        Exception(
-          'Cannot remove assignment with existing submissions. Deactivate instead.',
-        ),
-      );
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'order_assignments',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [id],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          throw const AppException('Assignment not found.', code: 'not_found');
+        }
+        final count =
+            Sqflite.firstIntValue(
+              await txn.rawQuery(
+                'SELECT COUNT(*) FROM production_submissions WHERE assignment_id = ?',
+                [id],
+              ),
+            ) ??
+            0;
+        if (count > 0) {
+          throw const AppException(
+            'Cannot remove an assignment with existing submissions. Deactivate it instead.',
+            code: 'assignment_in_use',
+          );
+        }
+        await txn.delete('order_assignments', where: 'id = ?', whereArgs: [id]);
+      });
+    } catch (e) {
+      throw friendlyError(e, fallback: 'Could not remove assignment.');
     }
-    await db.delete('order_assignments', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Deactivation/reactivation changes only the status flag; worker, operation
+  /// and rate snapshot stay untouched. Submissions are never rewritten.
   Future<void> setAssignmentStatus(
     String id,
     String status, {
     AppUser? actor,
   }) async {
     Authz.requireManager(actor);
+    if (status != AppConstants.statusActive &&
+        status != AppConstants.statusInactive) {
+      throw const AppException(
+        'Invalid assignment status.',
+        code: 'invalid_status',
+      );
+    }
     final db = await _db.database;
-    await db.update(
-      'order_assignments',
-      {'status': status},
-      where: 'id = ?',
-      whereArgs: [id],
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.rawQuery(
+          '''
+          SELECT oa.id, o.status as order_status
+          FROM order_assignments oa
+          JOIN orders o ON o.id = oa.order_id
+          WHERE oa.id = ?
+          ''',
+          [id],
+        );
+        if (rows.isEmpty) {
+          throw const AppException('Assignment not found.', code: 'not_found');
+        }
+        if (status == AppConstants.statusActive &&
+            rows.first['order_status'] == AppConstants.statusClosed) {
+          throw const AppException(
+            'Reopen the order before activating this assignment.',
+            code: 'order_closed',
+          );
+        }
+        await txn.update(
+          'order_assignments',
+          {'status': status},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      });
+    } catch (e) {
+      throw friendlyError(e, fallback: 'Could not change assignment status.');
+    }
+  }
+
+  /// Order-level progress with operation-wise and worker-wise breakdowns.
+  /// Assigned pieces are derived from the order quantity and active assignments
+  /// only where uniquely known; shared worker assignments are reported
+  /// separately instead of being double counted.
+  Future<Map<String, Object?>> orderProgress(String orderId) async {
+    final db = await _db.database;
+    final order = await getOrder(orderId);
+    if (order == null) {
+      throw const AppException('Order not found.', code: 'not_found');
+    }
+    final quantity = order.quantity;
+
+    final allAssignmentCount =
+        Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT COUNT(*) FROM order_assignments WHERE order_id = ?',
+            [orderId],
+          ),
+        ) ??
+        0;
+    final assignmentRows = await db.rawQuery(
+      '''
+      SELECT worker_id, operation_id FROM order_assignments
+      WHERE order_id = ? AND status = ?
+    ''',
+      [orderId, AppConstants.statusActive],
     );
+
+    final opWorkerCounts = <String, int>{};
+    final workerOps = <String, Set<String>>{};
+    for (final row in assignmentRows) {
+      final workerId = row['worker_id'] as String;
+      final opId = row['operation_id'] as String;
+      opWorkerCounts[opId] = (opWorkerCounts[opId] ?? 0) + 1;
+      workerOps.putIfAbsent(workerId, () => <String>{}).add(opId);
+    }
+
+    final opRows = await db.rawQuery(
+      '''
+      SELECT op.id as operation_id, op.name as operation_name,
+        COUNT(DISTINCT oa.id) as assignment_count,
+        SUM(CASE WHEN oa.status = ? THEN 1 ELSE 0 END) as active_assignments,
+        COALESCE((SELECT SUM(ps.quantity) FROM production_submissions ps
+          WHERE ps.order_id = oa.order_id AND ps.operation_id = op.id), 0) as submitted_pieces,
+        COALESCE((SELECT SUM(COALESCE(ps.approved_quantity, 0)) FROM production_submissions ps
+          WHERE ps.order_id = oa.order_id AND ps.operation_id = op.id
+            AND ps.status = ?), 0) as approved_pieces,
+        COALESCE((SELECT SUM(ps.quantity) FROM production_submissions ps
+          WHERE ps.order_id = oa.order_id AND ps.operation_id = op.id
+            AND ps.status = ?), 0) as pending_pieces
+      FROM order_assignments oa
+      JOIN operations op ON op.id = oa.operation_id
+      WHERE oa.order_id = ?
+      GROUP BY op.id, op.name
+      ORDER BY op.name COLLATE NOCASE
+    ''',
+      [
+        AppConstants.statusActive,
+        AppConstants.statusApproved,
+        AppConstants.statusPending,
+        orderId,
+      ],
+    );
+
+    final operations = opRows.map((row) {
+      final opId = row['operation_id'] as String;
+      final active = (row['active_assignments'] as num).toInt();
+      return <String, Object?>{
+        'operation_id': opId,
+        'operation_name': row['operation_name'] as String,
+        'assignment_count': (row['assignment_count'] as num).toInt(),
+        'active_assignments': active,
+        'assigned_pieces': active > 0 ? quantity : 0,
+        'submitted_pieces': (row['submitted_pieces'] as num).toInt(),
+        'approved_pieces': (row['approved_pieces'] as num).toInt(),
+        'pending_pieces': (row['pending_pieces'] as num).toInt(),
+      };
+    }).toList();
+
+    final workerRows = await db.rawQuery(
+      '''
+      SELECT w.id as worker_id, w.name as worker_name,
+        COUNT(DISTINCT oa.id) as assignment_count,
+        COUNT(DISTINCT CASE WHEN oa.status = ? THEN oa.id END) as active_assignments,
+        COALESCE(SUM(ps.quantity), 0) as submitted_pieces,
+        COALESCE(SUM(CASE WHEN ps.status = ? THEN COALESCE(ps.approved_quantity, 0) ELSE 0 END), 0) as approved_pieces,
+        COALESCE(SUM(CASE WHEN ps.status = ? THEN ps.quantity ELSE 0 END), 0) as pending_pieces
+      FROM order_assignments oa
+      JOIN workers w ON w.id = oa.worker_id
+      LEFT JOIN production_submissions ps ON ps.assignment_id = oa.id
+      WHERE oa.order_id = ?
+      GROUP BY w.id, w.name
+      ORDER BY w.name COLLATE NOCASE
+    ''',
+      [
+        AppConstants.statusActive,
+        AppConstants.statusApproved,
+        AppConstants.statusPending,
+        orderId,
+      ],
+    );
+
+    final workers = workerRows.map((row) {
+      final workerId = row['worker_id'] as String;
+      final ops = workerOps[workerId] ?? <String>{};
+      var exactOps = 0;
+      for (final opId in ops) {
+        if ((opWorkerCounts[opId] ?? 0) == 1) exactOps++;
+      }
+      return <String, Object?>{
+        'worker_id': workerId,
+        'worker_name': row['worker_name'] as String,
+        'assignment_count': (row['assignment_count'] as num).toInt(),
+        'active_assignments': (row['active_assignments'] as num).toInt(),
+        'assigned_operations': ops.length,
+        'exact_assigned_pieces': exactOps * quantity,
+        'shared_operation_count': ops.length - exactOps,
+        'submitted_pieces': (row['submitted_pieces'] as num).toInt(),
+        'approved_pieces': (row['approved_pieces'] as num).toInt(),
+        'pending_pieces': (row['pending_pieces'] as num).toInt(),
+      };
+    }).toList();
+
+    int sumColumn(List<Map<String, Object?>> rows, String key) =>
+        rows.fold<int>(0, (sum, r) => sum + (r[key] as num).toInt());
+
+    return {
+      'order_quantity': quantity,
+      'status': order.status,
+      'assignment_count': allAssignmentCount,
+      'active_assignment_count': assignmentRows.length,
+      'operation_count': opWorkerCounts.length,
+      'assigned_pieces': opWorkerCounts.isEmpty ? 0 : quantity,
+      'submitted_pieces': sumColumn(workers, 'submitted_pieces'),
+      'approved_pieces': sumColumn(workers, 'approved_pieces'),
+      'pending_pieces': sumColumn(workers, 'pending_pieces'),
+      'operations': operations,
+      'workers': workers,
+    };
   }
 }
 
@@ -255,6 +744,9 @@ class SubmissionRepository {
     ''', args);
   }
 
+  /// Records production for an active assignment. Validation, duplicate check
+  /// and the per-operation order limit run inside one transaction so multiple
+  /// workers sharing an operation cannot push totals past the order quantity.
   Future<void> submit({
     required String assignmentId,
     required String workerId,
@@ -266,39 +758,96 @@ class SubmissionRepository {
   }) async {
     Authz.requireWorkerOwner(actor, workerId);
     if (quantity <= 0) {
-      throw friendlyError(Exception('Quantity must be greater than zero.'));
+      throw const AppException(
+        'Quantity must be greater than zero.',
+        code: 'invalid_quantity',
+      );
     }
     final db = await _db.database;
     final dateKey = AppUtils.dateKey(workDate);
     try {
-      // guard: no duplicate pending/approved for same assignment+date (also enforced by index)
-      final existing = await db.query(
-        'production_submissions',
-        where: "assignment_id = ? AND work_date = ? AND status IN ('pending','approved')",
-        whereArgs: [assignmentId, dateKey],
-        limit: 1,
-      );
-      if (existing.isNotEmpty) {
-        throw friendlyError(
-          Exception(
-            'A submission already exists for this assignment on $dateKey.',
-          ),
+      await db.transaction((txn) async {
+        final rows = await txn.rawQuery(
+          '''
+          SELECT oa.worker_id, oa.order_id, oa.operation_id, oa.status as assignment_status,
+            o.status as order_status, o.quantity as order_quantity
+          FROM order_assignments oa
+          JOIN orders o ON o.id = oa.order_id
+          WHERE oa.id = ?
+          ''',
+          [assignmentId],
         );
-      }
-      await db.insert('production_submissions', {
-        'id': _uuid.v4(),
-        'assignment_id': assignmentId,
-        'worker_id': workerId,
-        'order_id': orderId,
-        'operation_id': operationId,
-        'quantity': quantity,
-        'work_date': dateKey,
-        'week_key': AppUtils.weekKey(workDate),
-        'status': AppConstants.statusPending,
-        'submitted_at': AppUtils.nowIso(),
-        'reviewed_at': null,
-        'reviewer_note': null,
-        'approved_quantity': null,
+        if (rows.isEmpty) {
+          throw const AppException('Assignment not found.', code: 'not_found');
+        }
+        final row = rows.first;
+        if (row['worker_id'] != workerId ||
+            row['order_id'] != orderId ||
+            row['operation_id'] != operationId) {
+          throw const AppException(
+            'This assignment does not match the selected worker, order and operation.',
+            code: 'invalid_assignment',
+          );
+        }
+        if (row['assignment_status'] != AppConstants.statusActive) {
+          throw const AppException(
+            'This assignment is inactive. Ask the manager to reactivate it.',
+            code: 'assignment_inactive',
+          );
+        }
+        if (row['order_status'] == AppConstants.statusClosed) {
+          throw const AppException(
+            'This order is closed.',
+            code: 'order_closed',
+          );
+        }
+
+        final existing = await txn.query(
+          'production_submissions',
+          columns: ['id'],
+          where: "assignment_id = ? AND work_date = ? AND status IN ('pending','approved')",
+          whereArgs: [assignmentId, dateKey],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) {
+          throw AppException(
+            'A submission already exists for this assignment on $dateKey.',
+            code: 'duplicate_submission',
+          );
+        }
+
+        final used = await txn.rawQuery(
+          '''
+          SELECT COALESCE(SUM(quantity), 0) as used
+          FROM production_submissions
+          WHERE order_id = ? AND operation_id = ? AND status IN ('pending','approved')
+          ''',
+          [orderId, operationId],
+        );
+        final orderQuantity = (row['order_quantity'] as num).toInt();
+        final usedQty = (used.first['used'] as num).toInt();
+        if (usedQty + quantity > orderQuantity) {
+          throw AppException(
+            'Submitted quantity cannot exceed the order quantity of $orderQuantity for this operation.',
+            code: 'quantity_exceeded',
+          );
+        }
+
+        await txn.insert('production_submissions', {
+          'id': _uuid.v4(),
+          'assignment_id': assignmentId,
+          'worker_id': workerId,
+          'order_id': orderId,
+          'operation_id': operationId,
+          'quantity': quantity,
+          'work_date': dateKey,
+          'week_key': AppUtils.weekKey(workDate),
+          'status': AppConstants.statusPending,
+          'submitted_at': AppUtils.nowIso(),
+          'reviewed_at': null,
+          'reviewer_note': null,
+          'approved_quantity': null,
+        });
       });
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not submit production.');
