@@ -31,6 +31,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get styles => 'Styles';
 
   @override
+  String get style => 'Style';
+
+  @override
   String get operations => 'Operations';
 
   @override
@@ -427,6 +430,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteOptional => 'Note (optional)';
 
   @override
+  String get rejectReasonHint => 'Reason required when rejecting';
+
+  @override
+  String get rejectReasonRequired => 'Please enter a rejection reason.';
+
+  @override
+  String get invalidApprovedQuantity =>
+      'Approved quantity must be greater than 0 and not more than submitted quantity.';
+
+  @override
   String get submissionApproved => 'Submission approved.';
 
   @override
@@ -440,6 +453,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get review => 'Review';
+
+  @override
+  String reviewedBy(Object name) {
+    return 'Reviewed by: $name';
+  }
+
+  @override
+  String noteLabel(Object note) {
+    return 'Note: $note';
+  }
+
+  @override
+  String get reviewHistory => 'Review history';
+
+  @override
+  String get noReviewHistory => 'No review history yet.';
+
+  @override
+  String get requestCorrection => 'Request correction';
+
+  @override
+  String get correctionReason => 'Correction reason';
+
+  @override
+  String get correctionReasonRequired => 'Please enter a correction reason.';
+
+  @override
+  String get reopenForReview => 'Reopen for review';
+
+  @override
+  String get submissionReopened => 'Submission reopened for correction.';
+
+  @override
+  String get allDates => 'All dates';
+
+  @override
+  String get pickDate => 'Pick date';
 
   @override
   String get alreadyPaidWeek => 'This week is already marked as paid.';
@@ -868,6 +918,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dueTo => 'Due to';
+
+  @override
+  String get filters => 'Filters';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get applyFilters => 'Apply filters';
 
   @override
   String get clearFilters => 'Clear filters';

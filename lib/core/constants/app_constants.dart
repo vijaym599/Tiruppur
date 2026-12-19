@@ -1,7 +1,7 @@
 class AppConstants {
   static const appName = 'Tiruppur Line Manager';
   static const dbName = 'tiruppur_line_manager.db';
-  static const dbVersion = 1;
+  static const dbVersion = 2;
   static const sessionKey = 'session_user_id';
 
   static const roleManager = 'manager';

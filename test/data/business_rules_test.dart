@@ -238,7 +238,12 @@ void main() {
 
       // cannot review again
       await expectLater(
-        () => subs.review(actor: manager, submissionId: id, approve: false),
+        () => subs.review(
+          actor: manager,
+          submissionId: id,
+          approve: false,
+          note: 'duplicate',
+        ),
         throwsA(
           isA<AppException>().having(
             (e) => e.message.toLowerCase(),
@@ -507,6 +512,214 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  group('approval workflow (phase 7)', () {
+    test('requires rejection reason and records review history', () async {
+      await subs.submit(
+        actor: workerUser,
+        assignmentId: assignmentId,
+        workerId: worker.id,
+        orderId: order.id,
+        operationId: op.id,
+        quantity: 20,
+        workDate: workDate,
+      );
+      final pending = await subs.listForReview(
+        status: AppConstants.statusPending,
+        actor: manager,
+      );
+      final subId = pending.first['id'] as String;
+
+      await expectLater(
+        () => subs.review(
+          actor: manager,
+          submissionId: subId,
+          approve: false,
+          note: '   ',
+        ),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.message.toLowerCase(),
+            'msg',
+            contains('reason is required'),
+          ),
+        ),
+      );
+
+      await subs.review(
+        actor: manager,
+        submissionId: subId,
+        approve: false,
+        note: 'Wrong count',
+      );
+      final reviewed = await subs.listForReview(
+        status: AppConstants.statusRejected,
+        actor: manager,
+      );
+      expect(reviewed.single['reviewer_note'], 'Wrong count');
+      expect(reviewed.single['reviewer_note'], 'Wrong count');
+
+      final history = await subs.listReviewHistory(subId, actor: manager);
+      expect(history.length, 1);
+      expect(history.single['action'], 'reject');
+      expect(history.single['reviewer_name'], 'Manager');
+      expect(history.single['submitted_quantity'], 20);
+      expect(history.single['note'], 'Wrong count');
+    });
+
+    test(
+      'blocks duplicate review, non-manager, and paid-week correction',
+      () async {
+        await subs.submit(
+          actor: workerUser,
+          assignmentId: assignmentId,
+          workerId: worker.id,
+          orderId: order.id,
+          operationId: op.id,
+          quantity: 10,
+          workDate: workDate,
+        );
+        var pending = await subs.listForReview(
+          status: AppConstants.statusPending,
+          actor: manager,
+        );
+        final subId = pending.first['id'] as String;
+
+        await expectLater(
+          () => subs.review(
+            actor: workerUser,
+            submissionId: subId,
+            approve: true,
+            approvedQuantity: 10,
+          ),
+          throwsA(isA<AppException>()),
+        );
+
+        await subs.review(
+          actor: manager,
+          submissionId: subId,
+          approve: true,
+          approvedQuantity: 8,
+        );
+        await expectLater(
+          () => subs.review(
+            actor: manager,
+            submissionId: subId,
+            approve: true,
+            approvedQuantity: 8,
+          ),
+          throwsA(
+            isA<AppException>().having(
+              (e) => e.message.toLowerCase(),
+              'msg',
+              contains('only pending'),
+            ),
+          ),
+        );
+
+        final rec = await payments.generateOrRefreshRecord(
+          actor: manager,
+          workerId: worker.id,
+          weekKey: '2026-W51',
+        );
+        await payments.markPaid(rec['id'] as String, actor: manager);
+        await expectLater(
+          () => subs.reopenForCorrection(
+            submissionId: subId,
+            reason: 'Need recount',
+            actor: manager,
+          ),
+          throwsA(
+            isA<AppException>().having(
+              (e) => e.message.toLowerCase(),
+              'msg',
+              contains('paid-week'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test('safe correction reopens without overwriting history and supports re-approval', () async {
+      await subs.submit(
+        actor: workerUser,
+        assignmentId: assignmentId,
+        workerId: worker.id,
+        orderId: order.id,
+        operationId: op.id,
+        quantity: 15,
+        workDate: workDate,
+      );
+      var pending = await subs.listForReview(
+        status: AppConstants.statusPending,
+        actor: manager,
+      );
+      final subId = pending.first['id'] as String;
+      await subs.review(
+        actor: manager,
+        submissionId: subId,
+        approve: false,
+        note: 'Count mismatch',
+      );
+      await subs.reopenForCorrection(
+        submissionId: subId,
+        reason: 'Recounted on floor',
+        actor: manager,
+      );
+
+      pending = await subs.listForReview(
+        status: AppConstants.statusPending,
+        actor: manager,
+      );
+      expect(pending.single['id'], subId);
+      expect(pending.single['reviewer_note'], 'Recounted on floor');
+
+      await subs.review(
+        actor: manager,
+        submissionId: subId,
+        approve: true,
+        approvedQuantity: 14,
+        note: 'Verified',
+      );
+      final history = await subs.listReviewHistory(subId, actor: manager);
+      expect(history.length, 3);
+      expect(
+        history.map((e) => e['action']).toSet(),
+        containsAll(['reject', 'correction_reopen', 'approve']),
+      );
+      // original rejection note preserved in history
+      expect(
+        history.any(
+          (e) => e['action'] == 'reject' && e['note'] == 'Count mismatch',
+        ),
+        isTrue,
+      );
+    });
+
+    test('filters by worker/order/style/operation/date/week', () async {
+      await subs.submit(
+        actor: workerUser,
+        assignmentId: assignmentId,
+        workerId: worker.id,
+        orderId: order.id,
+        operationId: op.id,
+        quantity: 12,
+        workDate: workDate,
+      );
+      final rows = await subs.listForReview(
+        actor: manager,
+        weekKey: '2026-W51',
+        workerId: worker.id,
+        orderId: order.id,
+        styleId: style.id,
+        operationId: op.id,
+        date: '2026-12-14',
+      );
+      expect(rows.length, 1);
+      final none = await subs.listForReview(actor: manager, date: '2026-12-17');
+      expect(none, isEmpty);
     });
   });
 }

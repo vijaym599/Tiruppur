@@ -31,6 +31,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get styles => 'ஸ்டைல்கள்';
 
   @override
+  String get style => 'வடிவம்';
+
+  @override
   String get operations => 'பணிகள்';
 
   @override
@@ -414,7 +417,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get noSubmissionsYet => 'சமர்ப்பிப்புகள் இல்லை.';
 
   @override
-  String get reviewSubmission => 'சமர்ப்பிப்பை பரிசீலிக்க';
+  String get reviewSubmission => 'சமர்ப்பிப்பை மதிப்பாய்வு';
 
   @override
   String submittedQty(Object value) {
@@ -422,10 +425,20 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get approvedQuantity => 'அங்கீகரித்த அளவு';
+  String get approvedQuantity => 'அங்கீகரிக்கப்பட்ட அளவு';
 
   @override
   String get noteOptional => 'குறிப்பு (விருப்பம்)';
+
+  @override
+  String get rejectReasonHint => 'நிராகரிக்கும்போது காரணம் அவசியம்';
+
+  @override
+  String get rejectReasonRequired => 'நிராகரிப்பு காரணத்தை உள்ளிடவும்.';
+
+  @override
+  String get invalidApprovedQuantity =>
+      'அங்கீகரிக்கப்பட்ட அளவு 0-ஐ விட அதிகமாகவும் சமர்ப்பித்த அளவை விட அதிகமாக இல்லாமலும் இருக்க வேண்டும்.';
 
   @override
   String get submissionApproved => 'சமர்ப்பிப்பு அங்கீகரிக்கப்பட்டது.';
@@ -438,10 +451,48 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get managerOnlyHint =>
-      'சமர்ப்பிப்புகளை மேலாளர்கள் மட்டும் பரிசீலிக்க முடியும்.';
+      'மேலாளர்கள் மட்டுமே சமர்ப்பிப்புகளை மதிப்பாய்வு செய்யலாம்.';
 
   @override
-  String get review => 'பரிசீலிக்க';
+  String get review => 'மதிப்பாய்வு';
+
+  @override
+  String reviewedBy(Object name) {
+    return 'மதிப்பாய்வு செய்தவர்: $name';
+  }
+
+  @override
+  String noteLabel(Object note) {
+    return 'குறிப்பு: $note';
+  }
+
+  @override
+  String get reviewHistory => 'மதிப்பாய்வு வரலாறு';
+
+  @override
+  String get noReviewHistory => 'மதிப்பாய்வு வரலாறு இல்லை.';
+
+  @override
+  String get requestCorrection => 'திருத்தம் கோரு';
+
+  @override
+  String get correctionReason => 'திருத்த காரணம்';
+
+  @override
+  String get correctionReasonRequired => 'திருத்த காரணத்தை உள்ளிடவும்.';
+
+  @override
+  String get reopenForReview => 'மீண்டும் மதிப்பாய்வுக்கு திற';
+
+  @override
+  String get submissionReopened =>
+      'திருத்தத்திற்காக சமர்ப்பிப்பு மீண்டும் திறக்கப்பட்டது.';
+
+  @override
+  String get allDates => 'அனைத்து தேதிகள்';
+
+  @override
+  String get pickDate => 'தேதி தேர்வு';
 
   @override
   String get alreadyPaidWeek => 'இந்த வாரம் ஏற்கனவே பணம் செலுத்தப்பட்டது.';
@@ -878,7 +929,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dueTo => 'தேதி வரை';
 
   @override
-  String get clearFilters => 'வடிகட்டிகளை அழி';
+  String get filters => 'வடிகட்டிகள்';
+
+  @override
+  String get clear => 'நீக்கு';
+
+  @override
+  String get applyFilters => 'வடிகட்டிகளை பயன்படுத்து';
+
+  @override
+  String get clearFilters => 'வடிகட்டிகளை நீக்கு';
 
   @override
   String get editOrder => 'ஆர்டரைத் திருத்து';

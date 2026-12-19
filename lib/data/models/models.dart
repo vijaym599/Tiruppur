@@ -287,6 +287,7 @@ class ProductionSubmission {
   final String status; // pending/approved/rejected
   final String submittedAt;
   final String? reviewedAt;
+  final String? reviewedBy;
   final String? reviewerNote;
   final int? approvedQuantity;
 
@@ -302,6 +303,7 @@ class ProductionSubmission {
     required this.status,
     required this.submittedAt,
     this.reviewedAt,
+    this.reviewedBy,
     this.reviewerNote,
     this.approvedQuantity,
   });
@@ -318,6 +320,7 @@ class ProductionSubmission {
     'status': status,
     'submitted_at': submittedAt,
     'reviewed_at': reviewedAt,
+    'reviewed_by': reviewedBy,
     'reviewer_note': reviewerNote,
     'approved_quantity': approvedQuantity,
   };
@@ -335,6 +338,7 @@ class ProductionSubmission {
         status: m['status'] as String,
         submittedAt: m['submitted_at'] as String,
         reviewedAt: m['reviewed_at'] as String?,
+        reviewedBy: m['reviewed_by'] as String?,
         reviewerNote: m['reviewer_note'] as String?,
         approvedQuantity: (m['approved_quantity'] as num?)?.toInt(),
       );

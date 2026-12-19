@@ -211,7 +211,36 @@ Verified as already present in the committed code; not repeated in this session:
 ### Pending / strict stop
 - On-device Android/emulator QA of worker/manager workflows and Tamil rendering/fonts is still **NOT RUN** (no Android device/emulator available in this environment).
 - No dedicated widget tests for worker submission UI flows (repository/business-rule coverage exists).
-- **Phase 7 is NOT started.** No Phase 7 work was performed.
+- Phase 7 is recorded in the section below.
+
+## Phase 7 - Manager Verification & Approval (completed)
+### Scope / resume check
+- Phase 7 only. Resumed from existing Phase 6 state; reused the existing submission/approval flow and did not rebuild completed features.
+- Implemented only the remaining manager verification/approval requirements listed in the Phase 7 prompt.
+
+### Completed
+- **Manager review filters** (`lib/data/repositories/work_repositories.dart`, `lib/features/approvals/approvals_screen.dart`): `listForReview` and the Approvals UI support status, week, date, worker, order, style and operation filters; status includes pending/approved/rejected/all.
+- **Submission details**: review cards/dialog show worker, operation, order/style, work date, submitted quantity, approved quantity, rate snapshot and calculated approved earnings.
+- **Approval validation**: repository transaction requires approved quantity greater than zero and not greater than submitted quantity; optional notes are stored. UI validates quantity before submit.
+- **Rejection validation**: rejection reason is required at both UI and repository level.
+- **History/integrity**: added `submission_reviews` history rows (manager id/name, date/time, action, previous/new status, submitted/approved quantities, notes) and review history display in the Approvals UI. DB version bumped to 2 with a safe additive migration for `reviewed_by`; existing records are preserved.
+- **Safety**: `Authz.requireManager` on review/history/correction methods, transactional status updates, pending-only guard prevents duplicate actions, and paid-week/payment-linked records block approval/rejection and correction reopening.
+- **Safe correction workflow**: `reopenForCorrection` reopens a reviewed submission for re-review and writes a correction history row without deleting/overwriting prior review history.
+- **Earnings**: unchanged approved quantity x existing rate snapshot calculation remains the source for weekly earnings; added regression coverage.
+- **Localization**: added EN/TA strings and regenerated l10n files; existing Light/Dark/System theme behavior and app navigation/design are preserved.
+
+### Phase 7 verification (final)
+- `flutter gen-l10n`: **PASS** - generated files in sync with both ARBs (no untranslated messages).
+- `dart format --output=none --set-exit-if-changed .`: **PASS** - 34 files, 0 changed.
+- `flutter analyze`: **PASS - No issues found!**
+- `flutter test`: **PASS - 33/33 tests** (`business_rules_test.dart` 13/13, `core_utils_test.dart` 2/2, `phase4_master_data_test.dart` 7/7, `phase5_orders_assignments_test.dart` 11/11). Added Phase 7 tests cover approval validation, required rejection reason, authorization, duplicate review protection, history preservation, paid-week protection, safe correction and review filters.
+- `flutter build apk --debug`: **PASS** - `build\app\outputs\flutter-apk\app-debug.apk` (Gradle reported an Android SDK XML-version warning only; build completed).
+- Changed files are uncommitted in the working tree; no commit was created for Phase 7.
+
+### Pending / strict stop
+- On-device Android/emulator QA of manager approval/rejection/filter/correction flows and Tamil rendering/fonts is still **NOT RUN** (no Android device/emulator available in this environment).
+- No dedicated widget tests for the new Approvals filter/history UI flows (repository/business-rule coverage exists).
+- **Phase 8 is NOT started.** No Phase 8 work was performed.
 
 ## Known issues / risks
 - Local-only auth with default manager credentials visible on the login screen.

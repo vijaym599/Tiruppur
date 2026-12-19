@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'Styles'**
   String get styles;
 
+  /// No description provided for @style.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get style;
+
   /// No description provided for @operations.
   ///
   /// In en, this message translates to:
@@ -896,6 +902,24 @@ abstract class AppLocalizations {
   /// **'Note (optional)'**
   String get noteOptional;
 
+  /// No description provided for @rejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason required when rejecting'**
+  String get rejectReasonHint;
+
+  /// No description provided for @rejectReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a rejection reason.'**
+  String get rejectReasonRequired;
+
+  /// No description provided for @invalidApprovedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved quantity must be greater than 0 and not more than submitted quantity.'**
+  String get invalidApprovedQuantity;
+
   /// No description provided for @submissionApproved.
   ///
   /// In en, this message translates to:
@@ -925,6 +949,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review'**
   String get review;
+
+  /// No description provided for @reviewedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed by: {name}'**
+  String reviewedBy(Object name);
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {note}'**
+  String noteLabel(Object note);
+
+  /// No description provided for @reviewHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Review history'**
+  String get reviewHistory;
+
+  /// No description provided for @noReviewHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No review history yet.'**
+  String get noReviewHistory;
+
+  /// No description provided for @requestCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Request correction'**
+  String get requestCorrection;
+
+  /// No description provided for @correctionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction reason'**
+  String get correctionReason;
+
+  /// No description provided for @correctionReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a correction reason.'**
+  String get correctionReasonRequired;
+
+  /// No description provided for @reopenForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen for review'**
+  String get reopenForReview;
+
+  /// No description provided for @submissionReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission reopened for correction.'**
+  String get submissionReopened;
+
+  /// No description provided for @allDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get allDates;
+
+  /// No description provided for @pickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date'**
+  String get pickDate;
 
   /// No description provided for @alreadyPaidWeek.
   ///
@@ -1663,6 +1753,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Due to'**
   String get dueTo;
+
+  /// No description provided for @filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filters;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @applyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get applyFilters;
 
   /// No description provided for @clearFilters.
   ///

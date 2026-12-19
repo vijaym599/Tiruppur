@@ -169,12 +169,30 @@ class AppDatabase {
         status TEXT NOT NULL,
         submitted_at TEXT NOT NULL,
         reviewed_at TEXT,
+        reviewed_by TEXT,
         reviewer_note TEXT,
         approved_quantity INTEGER,
         FOREIGN KEY(assignment_id) REFERENCES order_assignments(id) ON DELETE CASCADE,
         FOREIGN KEY(worker_id) REFERENCES workers(id),
         FOREIGN KEY(order_id) REFERENCES orders(id),
         FOREIGN KEY(operation_id) REFERENCES operations(id)
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE submission_reviews(
+        id TEXT PRIMARY KEY,
+        submission_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        previous_status TEXT,
+        new_status TEXT NOT NULL,
+        submitted_quantity INTEGER NOT NULL,
+        approved_quantity INTEGER,
+        reviewer_id TEXT,
+        reviewer_name TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(submission_id) REFERENCES production_submissions(id) ON DELETE CASCADE
       );
     ''');
 
@@ -221,6 +239,9 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX idx_sub_status ON production_submissions(status);',
     );
+    await db.execute(
+      'CREATE INDEX idx_review_submission ON submission_reviews(submission_id, created_at DESC);',
+    );
   }
 
   Future<void> _onUpgrade(
@@ -228,7 +249,36 @@ class AppDatabase {
     int oldVersion,
     int newVersion,
   ) async {
-    // v1 only for now. Future migrations go here.
+    if (oldVersion < 2) {
+      final cols = await db.rawQuery(
+        "PRAGMA table_info(production_submissions)",
+      );
+      final hasReviewedBy = cols.any((c) => c['name'] == 'reviewed_by');
+      if (!hasReviewedBy) {
+        await db.execute(
+          'ALTER TABLE production_submissions ADD COLUMN reviewed_by TEXT',
+        );
+      }
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS submission_reviews(
+          id TEXT PRIMARY KEY,
+          submission_id TEXT NOT NULL,
+          action TEXT NOT NULL,
+          previous_status TEXT,
+          new_status TEXT NOT NULL,
+          submitted_quantity INTEGER NOT NULL,
+          approved_quantity INTEGER,
+          reviewer_id TEXT,
+          reviewer_name TEXT NOT NULL,
+          note TEXT,
+          created_at TEXT NOT NULL,
+          FOREIGN KEY(submission_id) REFERENCES production_submissions(id) ON DELETE CASCADE
+        );
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_review_submission ON submission_reviews(submission_id, created_at DESC);',
+      );
+    }
   }
 
   Future<void> close() async {

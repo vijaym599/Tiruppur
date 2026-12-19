@@ -716,6 +716,11 @@ class SubmissionRepository {
   Future<List<Map<String, Object?>>> listForReview({
     String? weekKey,
     String? status,
+    String? workerId,
+    String? orderId,
+    String? styleId,
+    String? operationId,
+    String? date,
     AppUser? actor,
   }) async {
     Authz.requireManager(actor);
@@ -730,18 +735,54 @@ class SubmissionRepository {
       where.add('ps.status = ?');
       args.add(status);
     }
+    if (workerId != null && workerId.isNotEmpty) {
+      where.add('ps.worker_id = ?');
+      args.add(workerId);
+    }
+    if (orderId != null && orderId.isNotEmpty) {
+      where.add('ps.order_id = ?');
+      args.add(orderId);
+    }
+    if (styleId != null && styleId.isNotEmpty) {
+      where.add('o.style_id = ?');
+      args.add(styleId);
+    }
+    if (operationId != null && operationId.isNotEmpty) {
+      where.add('ps.operation_id = ?');
+      args.add(operationId);
+    }
+    if (date != null && date.isNotEmpty) {
+      where.add('ps.work_date = ?');
+      args.add(date);
+    }
     final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
     return db.rawQuery('''
-      SELECT ps.*, w.name as worker_name, o.order_no, s.name as style_name, op.name as operation_name, oa.rate_snapshot
+      SELECT ps.*, w.name as worker_name, u.name as reviewer_name,
+             o.order_no, s.name as style_name, op.name as operation_name, oa.rate_snapshot
       FROM production_submissions ps
       JOIN workers w ON w.id = ps.worker_id
       JOIN orders o ON o.id = ps.order_id
       JOIN styles s ON s.id = o.style_id
       JOIN operations op ON op.id = ps.operation_id
       JOIN order_assignments oa ON oa.id = ps.assignment_id
+      LEFT JOIN users u ON u.id = ps.reviewed_by
       $whereSql
       ORDER BY ps.status = 'pending' DESC, ps.work_date DESC, w.name COLLATE NOCASE
     ''', args);
+  }
+
+  Future<List<Map<String, Object?>>> listReviewHistory(
+    String submissionId, {
+    AppUser? actor,
+  }) async {
+    Authz.requireManager(actor);
+    final db = await _db.database;
+    return db.query(
+      'submission_reviews',
+      where: 'submission_id = ?',
+      whereArgs: [submissionId],
+      orderBy: 'created_at DESC',
+    );
   }
 
   /// Records production for an active assignment. Validation, duplicate check
@@ -863,62 +904,188 @@ class SubmissionRepository {
   }) async {
     Authz.requireManager(actor);
     final db = await _db.database;
-    try {
-      final rows = await db.query(
-        'production_submissions',
-        where: 'id = ?',
-        whereArgs: [submissionId],
-        limit: 1,
+    final trimmedNote = note?.trim();
+    if (!approve && (trimmedNote == null || trimmedNote.isEmpty)) {
+      throw const AppException(
+        'Rejection reason is required.',
+        code: 'validation',
       );
-      if (rows.isEmpty) {
-        throw friendlyError(Exception('Submission not found.'));
-      }
-      final sub = ProductionSubmission.fromMap(rows.first);
-      if (sub.status != AppConstants.statusPending) {
-        throw friendlyError(
-          Exception('Only pending submissions can be reviewed.'),
+    }
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'production_submissions',
+          where: 'id = ?',
+          whereArgs: [submissionId],
+          limit: 1,
         );
-      }
-      final qty = approve ? (approvedQuantity ?? sub.quantity) : null;
-      if (approve && (qty == null || qty <= 0 || qty > sub.quantity)) {
-        throw friendlyError(
-          Exception(
+        if (rows.isEmpty) {
+          throw const AppException('Submission not found.', code: 'not_found');
+        }
+        final sub = ProductionSubmission.fromMap(rows.first);
+        if (sub.status != AppConstants.statusPending) {
+          throw const AppException(
+            'Only pending submissions can be reviewed.',
+            code: 'duplicate_action',
+          );
+        }
+        final qty = approve ? (approvedQuantity ?? sub.quantity) : null;
+        if (approve && (qty == null || qty <= 0 || qty > sub.quantity)) {
+          throw const AppException(
             'Approved quantity must be greater than 0 and not more than submitted quantity.',
-          ),
-        );
-      }
-      if (approve) {
-        final paid = await db.query(
+            code: 'invalid_quantity',
+          );
+        }
+        final paid = await txn.query(
           'payment_records',
           where: 'worker_id = ? AND week_key = ? AND status = ?',
           whereArgs: [sub.workerId, sub.weekKey, AppConstants.statusPaid],
           limit: 1,
         );
         if (paid.isNotEmpty) {
-          throw friendlyError(
-            Exception(
-              'This week has already been paid for this worker. Approving more submissions for a paid week is not allowed. Record the extra work in a later unpaid week/adjustment.',
-            ),
+          throw const AppException(
+            'This week has already been paid for this worker. Paid-week records cannot be changed.',
+            code: 'paid_week_locked',
           );
         }
-      }
-      await db.update(
-        'production_submissions',
-        {
-          'status': approve
-              ? AppConstants.statusApproved
-              : AppConstants.statusRejected,
+        final now = AppUtils.nowIso();
+        final newStatus = approve
+            ? AppConstants.statusApproved
+            : AppConstants.statusRejected;
+        final updated = await txn.update(
+          'production_submissions',
+          {
+            'status': newStatus,
+            'approved_quantity': qty,
+            'reviewer_note': (trimmedNote == null || trimmedNote.isEmpty)
+                ? null
+                : trimmedNote,
+            'reviewed_at': now,
+            'reviewed_by': actor!.id,
+          },
+          where: 'id = ? AND status = ?',
+          whereArgs: [submissionId, AppConstants.statusPending],
+        );
+        if (updated != 1) {
+          throw const AppException(
+            'Only pending submissions can be reviewed.',
+            code: 'duplicate_action',
+          );
+        }
+        await txn.insert('submission_reviews', {
+          'id': _uuid.v4(),
+          'submission_id': submissionId,
+          'action': approve ? 'approve' : 'reject',
+          'previous_status': sub.status,
+          'new_status': newStatus,
+          'submitted_quantity': sub.quantity,
           'approved_quantity': qty,
-          'reviewer_note': (note == null || note.trim().isEmpty)
+          'reviewer_id': actor.id,
+          'reviewer_name': actor.name,
+          'note': (trimmedNote == null || trimmedNote.isEmpty)
               ? null
-              : note.trim(),
-          'reviewed_at': AppUtils.nowIso(),
-        },
-        where: 'id = ? AND status = ?',
-        whereArgs: [submissionId, AppConstants.statusPending],
-      );
+              : trimmedNote,
+          'created_at': now,
+        });
+      });
     } catch (e) {
       throw friendlyError(e, fallback: 'Could not review submission.');
+    }
+  }
+
+  /// Safe correction workflow: reopens a reviewed submission for re-review.
+  /// Does not overwrite history; records a correction review row. Blocked for paid weeks.
+  Future<void> reopenForCorrection({
+    required String submissionId,
+    required String reason,
+    AppUser? actor,
+  }) async {
+    Authz.requireManager(actor);
+    final trimmed = reason.trim();
+    if (trimmed.isEmpty) {
+      throw const AppException(
+        'Correction reason is required.',
+        code: 'validation',
+      );
+    }
+    final db = await _db.database;
+    try {
+      await db.transaction((txn) async {
+        final rows = await txn.query(
+          'production_submissions',
+          where: 'id = ?',
+          whereArgs: [submissionId],
+          limit: 1,
+        );
+        if (rows.isEmpty) {
+          throw const AppException('Submission not found.', code: 'not_found');
+        }
+        final sub = ProductionSubmission.fromMap(rows.first);
+        if (sub.status == AppConstants.statusPending) {
+          throw const AppException(
+            'Submission is already pending review.',
+            code: 'duplicate_action',
+          );
+        }
+        final paid = await txn.query(
+          'payment_records',
+          where: 'worker_id = ? AND week_key = ? AND status = ?',
+          whereArgs: [sub.workerId, sub.weekKey, AppConstants.statusPaid],
+          limit: 1,
+        );
+        if (paid.isNotEmpty) {
+          throw const AppException(
+            'This week has already been paid for this worker. Paid-week records cannot be changed.',
+            code: 'paid_week_locked',
+          );
+        }
+        final linked = await txn.query(
+          'payment_items',
+          where: 'submission_id = ?',
+          whereArgs: [submissionId],
+          limit: 1,
+        );
+        if (linked.isNotEmpty) {
+          throw const AppException(
+            'Submission is linked to a payment record and cannot be changed.',
+            code: 'paid_week_locked',
+          );
+        }
+        final now = AppUtils.nowIso();
+        final updated = await txn.update(
+          'production_submissions',
+          {
+            'status': AppConstants.statusPending,
+            'approved_quantity': null,
+            'reviewer_note': trimmed,
+            'reviewed_at': now,
+            'reviewed_by': actor!.id,
+          },
+          where: 'id = ? AND status = ?',
+          whereArgs: [submissionId, sub.status],
+        );
+        if (updated != 1) {
+          throw const AppException(
+            'Submission could not be reopened.',
+            code: 'duplicate_action',
+          );
+        }
+        await txn.insert('submission_reviews', {
+          'id': _uuid.v4(),
+          'submission_id': submissionId,
+          'action': 'correction_reopen',
+          'previous_status': sub.status,
+          'new_status': AppConstants.statusPending,
+          'submitted_quantity': sub.quantity,
+          'approved_quantity': null,
+          'reviewer_id': actor.id,
+          'reviewer_name': actor.name,
+          'note': trimmed,
+          'created_at': now,
+        });
+      });
+    } catch (e) {
+      throw friendlyError(e, fallback: 'Could not reopen submission.');
     }
   }
 }
