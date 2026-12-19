@@ -177,19 +177,41 @@ Verified as already present in the committed code; not repeated in this session:
 - Phase 3/4 files other than the two listed above remain modified in the same working tree but were not changed for Phase 5.
 
 ### Phase 5 verification (final)
-- `flutter gen-l10n`: **PASS** — generated files in sync with both ARBs.
-- `dart format lib test`: **PASS** — 34 files, 0 changed on the final run.
-- `flutter analyze`: **PASS — No issues found!**
-- `flutter test`: **PASS — 29/29 tests** (`business_rules_test.dart` 9/9, `core_utils_test.dart` 2/2, `phase4_master_data_test.dart` 7/7, `phase5_orders_assignments_test.dart` 11/11).
-- `flutter build apk --debug`: **PASS** — `build\app\outputs\flutter-apk\app-debug.apk`.
-- No commit was created; all Phase 3 + Phase 4 + Phase 5 changes remain uncommitted.
+- `flutter gen-l10n`: **PASS** - generated files in sync with both ARBs.
+- `dart format lib test`: **PASS** - 34 files, 0 changed on the final run.
+- `flutter analyze`: **PASS - No issues found!**
+- `flutter test`: **PASS - 29/29 tests** (`business_rules_test.dart` 9/9, `core_utils_test.dart` 2/2, `phase4_master_data_test.dart` 7/7, `phase5_orders_assignments_test.dart` 11/11).
+- `flutter build apk --debug`: **PASS** - `build\app\outputs\flutter-apk\app-debug.apk`.
+- Phase 3-5 code is committed in `6e39314` (working tree clean at Phase 6 resume).
 
 ### Pending / strict stop
 - On-device Android QA of manager/worker workflows and Tamil rendering/fonts is still not run; no emulator or device is available here.
 - No dedicated widget tests for order search/filters, progress UI or master-data search UI yet.
 - Repository validation/fallback errors remain English strings shown through friendly snackbars; form labels and common prompts are localized.
 - Post-paid-week adjustment flow remains **deferred by design**; paid records stay immutable and approvals for a paid week stay blocked.
-- **Phase 6 is NOT started.** No Phase 6 prompt was supplied in this request, so the exact next-phase prompt is the explicit user-provided Phase 6 scope after approval; do not infer or begin it.
+
+## Phase 6 – Worker Production Entry (completed, verified existing implementation)
+### Scope / resume check
+- Phase 6 only. Resumed from clean `main` at `6e39314`; no uncommitted/stashed Phase 6 work and no separate Phase 6 spec file in the repo.
+- Reviewed the existing implementation against the "Worker Production Entry" scope; required behavior was already present. No application code changes were made and no features were repeated/rebuilt.
+
+### Verified existing implementation (preserved)
+- **Worker entry UI** (`lib/features/submissions/worker_submissions_screen.dart`): worker "My Work" screen lists active open-order assignments for the signed-in worker, opens a submit dialog (work date + completed pieces + rate snapshot context), validates quantity, shows loading/error/empty states, refresh, and submission history with pending/approved/rejected status.
+- **Role/ownership/UI gating** (`lib/features/shell/app_shell.dart`, screen guards): worker shell exposes "My Work"; manager is shown the manager-only submissions view; worker data is scoped to the signed-in worker.
+- **Repository/business rules** (`lib/data/repositories/work_repositories.dart`): `listAssignmentsForWorker`/`listForWorker`/`submit` enforce worker ownership (`Authz.requireWorkerOwner`). `submit()` runs in a SQLite transaction and validates positive quantity, assignment/worker/order/operation match, active assignment, open order, duplicate active submission per assignment+date, and per-operation order-quantity cap across workers (rejected submissions do not consume the cap).
+- **Safety/integrity preserved**: no schema/migration changes; no Phase 1-5 business rules changed; approvals, paid-week immutability, and rate snapshots remain unchanged.
+- **Localization**: submission/worker-entry labels and messages are wired to `AppLocalizations` (EN/TA ARBs/generated files already in sync).
+
+### Phase 6 verification (this session)
+- `dart format --output=none --set-exit-if-changed .`: **PASS** (34 files, 0 changed).
+- `flutter analyze`: **PASS — No issues found!**
+- `flutter test`: **PASS — 29/29 tests** (`business_rules_test.dart` 9/9, `core_utils_test.dart` 2/2, `phase4_master_data_test.dart` 7/7, `phase5_orders_assignments_test.dart` 11/11).
+- `flutter build apk --debug`: **PASS** — `build\app\outputs\flutter-apk\app-debug.apk` built (Gradle reported an Android SDK XML-version warning only; build completed).
+
+### Pending / strict stop
+- On-device Android/emulator QA of worker/manager workflows and Tamil rendering/fonts is still **NOT RUN** (no Android device/emulator available in this environment).
+- No dedicated widget tests for worker submission UI flows (repository/business-rule coverage exists).
+- **Phase 7 is NOT started.** No Phase 7 work was performed.
 
 ## Known issues / risks
 - Local-only auth with default manager credentials visible on the login screen.
